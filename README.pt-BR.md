@@ -20,6 +20,8 @@ O system-design é uma skill para agentes de IA. Ela guarda a arquitetura do pro
 
 Ela também mapeia **fluxos de código**: para cada rota importante (por exemplo `POST /api/orders`), o caminho que a requisição faz no código (rota, middlewares, validação, controller, action, repositório, resposta), com o código de cada arquivo e um resumo do que ele faz. O botão **Com recomendações** mostra os passos novos sugeridos e as mudanças de código sugeridas.
 
+E mapeia **jornadas**: cada funcionalidade passo a passo do ponto de vista de quem usa (clique, tela, sistema, terceiro), com ramificações para cancelar, erro e link vencido, ligadas aos componentes e aos fluxos de código que executam cada etapa.
+
 A IA lê um resumo do mapa antes de mexer em backend. Quando uma tarefa muda o fluxo (novo banco, fila, API externa, deploy), ela propõe a mudança, você aprova na página e só então ela implementa, marcando o progresso em tempo real.
 
 ## Capturas
@@ -70,6 +72,10 @@ O botão **Com recomendações** acrescenta os passos sugeridos (tracejado roxo,
   <img src="docs/screenshots/fluxo-codigo-recomendacoes.png" alt="Fluxo de código com passos recomendados" width="49%">
   <img src="docs/screenshots/fluxo-codigo-sugerido.png" alt="Código atual e sugerido de um passo" width="49%">
 </p>
+
+A aba **Jornadas** desenha uma jornada por vez, como "excluir cliente > confirmar > excluir no banco > voltar para a lista". Cada etapa mostra quem age (usuário, interface, sistema, externo, decisão, fim), e as linhas ramificam com rótulos curtos. Clicar numa etapa abre o resumo e os links para o componente da infraestrutura e para o passo do fluxo de código que a executa; o painel do fluxo de código tem o link de volta para as jornadas que o usam. Com recomendações, aparecem as etapas que faltam (confirmação, aviso, desfazer, notificação), as etapas a mudar e as linhas que saem.
+
+O mapa cobre todas as áreas do app, não só o que aparece na infraestrutura: cada jornada lista as `areas` que cobre, as áreas deixadas de fora de propósito vão para `journey_skip` com o motivo, e o `sd.py check` lista cada pasta de feature (ou rota do Next.js) sem jornada.
 
 > [!NOTE]
 > Os dados das capturas vêm de [`examples/`](examples) e são fictícios.
@@ -160,7 +166,7 @@ system-design-skill/
 ├── scripts/sd.py     CLI do ciclo de vida (propose, approve, set, finalize, cves, check, serve)
 ├── assets/viewer.html Página do mapa
 ├── docs/screenshots/ Capturas do README
-├── references/       Esquema do map.json, fluxos de código, limites, recomendações, app novo
+├── references/       Esquema do map.json, fluxos de código, jornadas, limites, recomendações, app novo
 └── examples/         Mapa de exemplo
 ```
 

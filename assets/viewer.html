@@ -24,7 +24,8 @@
     --rec:#a78bfa;--new:#22d3ee;--chg:#60a5fa;--del:#f87171;--warn:#fb923c;--crit:#f87171;--prog:#facc15;--done:#34d399;--info:#8a8f98;
   }
 }
-*{box-sizing:border-box}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--node-line) transparent}
+:root{color-scheme:light dark}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink2);font:13px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit}
@@ -53,7 +54,8 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--pane
 .tab.act{color:var(--ink);border-bottom-color:var(--ink)}
 .tab .cnt{font-size:11px;color:var(--muted)}
 .sp{flex:1}
-.live.on{color:var(--done);border-color:color-mix(in srgb,var(--done) 40%,transparent)}
+.live{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.live[hidden]{display:none}
 
 /* mapa */
 .map{position:relative;height:calc(100vh - 52px);min-height:520px;overflow:hidden;border-bottom:1px solid var(--line);background-color:var(--bg);
@@ -71,7 +73,7 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--pane
 .e.st-in_progress{stroke:var(--prog);stroke-dasharray:6 5;animation:flow 1s linear infinite}
 .e.st-done{stroke:var(--done)}
 @keyframes flow{to{stroke-dashoffset:-22}}
-.el{position:absolute;transform:translate(-50%,-50%);font-size:10.5px;color:var(--muted);background:var(--bg);padding:1px 6px;border-radius:4px;white-space:nowrap;pointer-events:none;transition:opacity .15s;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.el{position:absolute;transform:translate(-50%,-50%);font-size:10.5px;color:var(--muted);background:var(--bg);padding:1px 8px;border-radius:4px;pointer-events:none;transition:opacity .15s;text-align:center;line-height:14px}
 .el.dim{opacity:.15}
 .el.hot{color:var(--ink)}
 
@@ -164,10 +166,11 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--pane
 .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);line-height:1.7}
 
 /* listas */
-.lists{max-width:1180px;margin:0 auto;padding:28px 16px 0;height:calc(100vh - 52px);min-height:320px;display:flex;flex-direction:column;overflow:hidden}
+.lists{max-width:1180px;margin:0 auto;padding:28px 16px 40px;height:calc(100vh - 52px);min-height:320px;display:flex;flex-direction:column;overflow:hidden}
 .lists .lhead{flex:none}
-.lbody{flex:1;min-height:0;overflow-y:auto;padding-bottom:40px;overscroll-behavior:contain}
+.lbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .sec{margin-bottom:34px}
+.lbody>.sec:last-child{margin-bottom:0}
 .lhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:12px}
 .ltabs{display:flex;gap:4px}
 .ltools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;min-height:40px}
@@ -254,7 +257,7 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--pane
 @media (max-width:720px){
   .top{gap:8px;padding:0 12px}
   .pname{max-width:120px;overflow:hidden;text-overflow:ellipsis}
-  .tag,.live,.gh span{display:none}
+  .tag,.gh span{display:none}
   .map{height:72vh;min-height:420px}
   .legend{display:none}
   .peek,.peek.wide{left:14px;right:14px;width:auto;top:auto;bottom:62px;max-height:60%}
@@ -273,7 +276,7 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--pane
   <nav class="tabs" id="tabs" role="tablist"></nav>
   <span class="sp"></span>
   <span class="ghw" id="ghw"><a class="gh" href="https://github.com/CarlosAllberto/system-design-skill" target="_blank" rel="noopener" title="Dar uma estrela no GitHub"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>Ajude o projeto com uma estrela</span></a><button class="ghx" id="ghx" aria-label="Fechar" title="Fechar"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
-  <span class="live" id="live">Estático</span>
+  <span class="live" id="live" title="A página perdeu a conexão com o sd.py serve; mostra o último estado carregado" hidden>Offline</span>
   <button class="ibtn" id="infobtn" popovertarget="info" title="Informações do projeto">Info</button>
   <div popover id="info" class="info"></div>
 </header>
@@ -288,7 +291,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = iso => { try { return new Date(iso).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}); } catch(e){ return iso||''; } };
 const MOD = /Mac|iPhone|iPad/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent) ? 'Cmd' : 'Ctrl';
-const N = 88, COLW = 300, ROWH = 160;
+// ROWH = nó (88) + título, subtítulo e selos (~80) + respiro de ~40 px até o próximo nó.
+const N = 88, COLW = 300, ROWH = 208;
 const svgI = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 // Ícones de tipo no traço do Lucide.
 const ICONS = {
@@ -331,6 +335,17 @@ const STEP_ICONS = {
   config:'<circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>',
   test:'<path d="M9 3h6M10 3v6L4 20a1 1 0 001 1h14a1 1 0 001-1L14 9V3"/>'
 };
+// Etapas de uma jornada: quem age (usuário, interface, sistema, terceiro), decisão e fim.
+const JOUR_ICONS = {
+  user:'<circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0113 0"/>',
+  ui:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>',
+  system:'<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>',
+  external:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 010 20 15 15 0 010-20z"/>',
+  decision:'<path d="M12 2l10 10-10 10L2 12z"/>',
+  end:'<path d="M4 22V4M4 4h13l-2 4 2 4H4"/>'
+};
+const JOUR_NAME = {user:'Usuário',ui:'Interface',system:'Sistema',external:'Externo',decision:'Decisão',end:'Fim'};
+const stepName = n => n._jour ? (JOUR_NAME[n.type] || 'Etapa') : (STEP_NAME[n.type] || 'Passo');
 const STEP_NAME = {route:'Rota',middleware:'Middleware',validator:'Validação',controller:'Controller',action:'Action',service:'Service',repository:'Repositório',model:'Model',database:'Banco',external:'Externo',queue:'Fila',job:'Job',response:'Resposta',util:'Utilitário',config:'Config',test:'Teste'};
 // Logo pelo nome/tecnologia quando o nó não traz "logo" (slug do Simple Icons ou URL).
 const LOGO_GUESS = [
@@ -363,7 +378,7 @@ try { if (localStorage.getItem('sd_star_closed') === '1') document.getElementByI
 document.getElementById('ghx').onclick = () => { document.getElementById('ghw').hidden = true; try { localStorage.setItem('sd_star_closed', '1'); } catch (e) {} };
 let simple = true; try { simple = localStorage.getItem('sd_simple') !== '0'; } catch (e) {}
 function tileHtml(n){
-  if (n._step) return `<div class="tile">${svgI(STEP_ICONS[n.type] || STEP_ICONS.util)}</div>`;
+  if (n._step) return `<div class="tile">${svgI(n._jour ? (JOUR_ICONS[n.type] || JOUR_ICONS.system) : (STEP_ICONS[n.type] || STEP_ICONS.util))}</div>`;
   const t = ICONS[n.type] ? n.type : 'service', url = simple ? '' : logoOf(n);
   if (url) return `<div class="tile logo"><img src="${esc(url)}" alt="" draggable="false" data-t="${t}"></div>`;
   return `<div class="tile">${svgI(ICONS[t])}</div>`;
@@ -385,7 +400,8 @@ const sev = ([t, c]) => `<span class="sev" style="--c:var(${c})">${esc(t)}</span
 
 /* ---------- estado ---------- */
 let S = null, tab = null, selNode = null, selLimit = null, hover = null, changesOn = false, live = false, lastRaw = '';
-let flowSel = null, codeRecs = false, codeView = 'new', peekCode = '';
+// codeRecs = switch "Com recomendações", um só para Infraestrutura e Fluxo de código (sobrevive a troca de aba e de fluxo).
+let flowSel = null, jourSel = null, codeRecs = false, codeView = 'new', peekCode = '';
 let limitFilter = 'all', cveFilter = 'all', cveHideDev = false, cveAll = false, listTab = null;
 let COPY = [], LTOOLS = '', peekCopy = '';
 const views = {};
@@ -437,21 +453,24 @@ function flowCves(){
   return [...seen.values()].sort((a, b) => CVE_ORDER.indexOf(a.severity) - CVE_ORDER.indexOf(b.severity));
 }
 const mj = a => a.filter(Boolean).map(x => `<span class="mi">${x}</span>`).join('');
-function curFlow(){ const fl = flowsList(); return fl.find(f => f.id === flowSel) || fl[0] || null; }
+const isSteps = () => tab === 'code' || tab === 'jour';
+const jourList = () => (S.map.journeys || []).map(j => ({...j, _kind:'normal'}));
+const curList = () => tab === 'jour' ? jourList() : flowsList();
+function curFlow(){ const fl = curList(), sel = tab === 'jour' ? jourSel : flowSel; return fl.find(f => f.id === sel) || fl[0] || null; }
 function flowEdges(f){ if (f.edges && f.edges.length) return f.edges; const st = f.steps || []; return st.slice(1).map((s, i) => ({from: st[i].id, to: s.id})); }
 const frecs = f => ({steps:[], edges:[], remove_edges:[], changes:[], ...(f.recommendations || {})});
 function codeModel(){
   const f = curFlow(); if (!f) return {nodes:[], edges:[], limits:[], recs:[], flow:null};
   const r = frecs(f), chg = {}; r.changes.forEach(c => chg[c.step] = c);
-  const nodes = (f.steps || []).map(s => ({...s, _step:true, kind: codeRecs && chg[s.id] ? 'changed' : 'normal', _change: codeRecs ? chg[s.id] : null}));
+  const J = tab === 'jour', nodes = (f.steps || []).map(s => ({...s, _step:true, _jour:J, kind: codeRecs && chg[s.id] ? 'changed' : 'normal', _change: codeRecs ? chg[s.id] : null}));
   const edges = flowEdges(f).map(e => ({...e, kind:'normal'}));
   if (codeRecs) {
     const rm = new Set(r.remove_edges.map(e => e.from+'>'+e.to));
     edges.forEach(e => { if (rm.has(e.from+'>'+e.to)) e.kind = 'removed'; });
-    r.steps.forEach(s => nodes.push({...s, _step:true, kind:'rec'}));
+    r.steps.forEach(s => nodes.push({...s, _step:true, _jour:J, kind:'rec'}));
     r.edges.forEach(e => edges.push({...e, kind:'rec'}));
   }
-  const recs = [...r.steps.map(s => ({...s, _step:true, kind:'rec'})), ...r.changes];
+  const recs = [...r.steps.map(s => ({...s, _step:true, _jour:J, kind:'rec'})), ...r.changes];
   const ids = new Set(nodes.map(n => n.id));
   return {nodes, edges: edges.filter(e => ids.has(e.from) && ids.has(e.to)), limits:[], recs, flow:f};
 }
@@ -494,7 +513,7 @@ function codeBlock(code, lang, start, title, note){
 const langOf = s => s.lang || ((s.file || '').split('.').pop() || '');
 
 function model(t){
-  if (t === 'code') return codeModel();
+  if (t === 'code' || t === 'jour') return codeModel();
   const m = S.map, p = S.pending, ch = S.changes;
   const nodes = m.nodes.map(n => ({...n, kind:'normal'}));
   const edges = m.edges.map(e => ({...e, kind:'normal'}));
@@ -530,6 +549,8 @@ function model(t){
     edges.forEach(e => { if (rm.has(e.from+'>'+e.to)) e.kind='removed'; });
     r.nodes.forEach(n => nodes.push({...n, kind:'rec'}));
     r.edges.forEach(e => edges.push({...e, kind:'rec'}));
+    // Recomendação sem conexão própria (ex.: upgrade de plano) liga nos nós que ela melhora, para não ficar solta.
+    r.nodes.forEach(n => { if (!r.edges.some(e => e.from === n.id || e.to === n.id)) (n.improves||[]).forEach(id => edges.push({from:n.id, to:id, label:'melhora', kind:'rec'})); });
   }
   limits.forEach(l => { const by = r.nodes.filter(n => (n.resolves||[]).includes(l.id)); if (by.length) l.resolvedBy = by; });
   const ids = new Set(nodes.map(n => n.id));
@@ -581,7 +602,7 @@ function layout(nodes, edges){
   });
   // Ponto de passagem segue reto na altura anterior quando a coluna está livre ali (sem desvio à toa).
   const byCol = {}; Object.values(out).forEach(p => (byCol[p.layer] = byCol[p.layer] || []).push(p));
-  const free = (col, y) => !(byCol[col] || []).some(p => y > p.y - 16 && y < p.y + N + 60);
+  const free = (col, y) => !(byCol[col] || []).some(p => y > p.y - 16 && y < p.y + N + 90);
   chains.forEach((chain, e) => {
     let cur = out[e.from].y + N/2;
     chain.slice(1, -1).forEach(d => { if (free(layer[d], cur)) pt[d].y = cur; else cur = pt[d].y; });
@@ -620,17 +641,32 @@ function edgeGeom(a, b, k, via){
   const g = roundedPath(pts, 10);
   // candidatos a posição do rótulo: meio de cada trecho, do mais longo para o mais curto
   const cands = [];
-  for (let i = 1; i < g.pts.length; i++) { const p = g.pts[i-1], q = g.pts[i]; cands.push({x:(p.x+q.x)/2, y:(p.y+q.y)/2, len:Math.abs(q.x-p.x) * 2 + Math.abs(q.y-p.y)}); }
+  for (let i = 1; i < g.pts.length; i++) { const p = g.pts[i-1], q = g.pts[i], hz = Math.abs(q.y-p.y) < 1; cands.push({x:(p.x+q.x)/2, y:(p.y+q.y)/2, len:Math.abs(q.x-p.x) * 2 + Math.abs(q.y-p.y), hz, span: hz ? Math.abs(q.x-p.x) : 0}); }
   cands.sort((u, v) => v.len - u.len);
   return {d: g.d, mx: cands[0].x, my: cands[0].y, cands};
 }
 // Dois rótulos nunca ficam no mesmo lugar: tenta os outros trechos da conexão e, se todos colidirem, desce o rótulo.
-function placeLabel(g, text, placed){
-  const w = Math.min(190, text.length * 6.4 + 14), h = 18;
-  const hit = (x, y) => placed.some(r => Math.abs(r.x - x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < h + 2);
-  let pos = g.cands.find(c => c.len > 40 && !hit(c.x, c.y));
-  if (!pos) { pos = {x: g.mx, y: g.my}; for (let n = 0; n < 12 && hit(pos.x, pos.y); n++) pos = {x: g.mx, y: pos.y + h + 2}; }
-  placed.push({x: pos.x, y: pos.y, w});
+// Rótulo com folga de LPAD nas duas pontas: num trecho horizontal precisa caber inteiro; em qualquer trecho não pode invadir um nó (boxes = nó + textos dele).
+const LPAD = 14;
+function placeLabel(g, text, placed, boxes){
+  const full = text.length * 6.6 + 18;
+  // Nunca mais estreito que a palavra mais longa (quebra só entre palavras) nem que ~4 palavras curtas.
+  const minW = Math.min(full, Math.max(120, Math.max(...text.split(/\s+/).map(t => t.length)) * 6.6 + 18));
+  const hit = (x, y, w, h) => placed.some(r => Math.abs(r.x - x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < (r.h + h) / 2 + 2);
+  const onNode = (x, y, w, h) => (boxes || []).some(b => x + w/2 + LPAD > b.x && x - w/2 - LPAD < b.x + b.w && y + h/2 > b.y && y - h/2 < b.y + b.h);
+  const free = (c, w, h) => (!c.hz || c.span >= w + 2 * LPAD) && !onNode(c.x, c.y, w, h) && !hit(c.x, c.y, w, h);
+  const box = (w, lines) => ({w: Math.ceil(w), h: lines * 14 + 4});
+  let pos = null;
+  // 1) uma linha num trecho com folga; 2) quebra em linhas na largura do maior trecho horizontal livre; 3) o melhor possível.
+  for (const c of g.cands) { const b = box(full, 1); if (free(c, b.w, b.h)) { pos = {x: c.x, y: c.y, ...b}; break; } }
+  if (!pos) for (const c of g.cands.filter(c => c.hz).sort((u, v) => v.span - u.span)) {
+    for (let w = Math.min(full, c.span - 2 * LPAD); w >= minW && !pos; w -= 10) { const b = box(w, Math.ceil(full / w)); if (free(c, b.w, b.h)) pos = {x: c.x, y: c.y, ...b}; }
+    if (pos) break;
+  }
+  const fw = Math.max(minW, Math.min(full, 170));
+  for (let w = fw; w >= minW && !pos; w -= 10) for (const c of g.cands) { const b = box(w, Math.ceil(full / w)); if (!onNode(c.x, c.y, b.w, b.h)) { pos = {x: c.x, y: c.y, ...b}; break; } }
+  if (!pos) { const b = box(fw, Math.ceil(full / fw)); pos = {x: g.mx, y: g.my, ...b}; for (let n = 0; n < 12 && hit(pos.x, pos.y, b.w, b.h); n++) pos.y += b.h + 2; }
+  placed.push(pos);
   return pos;
 }
 const ECOL = {normal:'--edge', hot:'--ink', rec:'--rec', new:'--new', del:'--del', in_progress:'--prog', done:'--done'};
@@ -639,8 +675,9 @@ const ECOL = {normal:'--edge', hot:'--ink', rec:'--rec', new:'--new', del:'--del
 function renderMap(){
   const el = $('#map'), upd = tab === 'update';
   M = model(tab);
-  if (!M.nodes.length && tab === 'code') {
-    el.innerHTML = `<div class="empty"><div>${M.flow ? 'Este fluxo ainda não tem passos.' : 'Nenhum fluxo de código mapeado.<br>Peça ao Claude para mapear as rotas com a skill system-design.'}</div></div>` + flowBarHtml();
+  if (!M.nodes.length && isSteps()) {
+    const J = tab === 'jour';
+    el.innerHTML = `<div class="empty"><div>${M.flow ? (J ? 'Esta jornada ainda não tem etapas.' : 'Este fluxo ainda não tem passos.') : J ? 'Nenhuma jornada mapeada.<br>Peça ao Claude para mapear as jornadas com a skill system-design.' : 'Nenhum fluxo de código mapeado.<br>Peça ao Claude para mapear as rotas com a skill system-design.'}</div></div>` + flowBarHtml();
     bindBar(); return;
   }
   if (!M.nodes.length) {
@@ -650,15 +687,17 @@ function renderMap(){
   const L = layout(M.nodes, M.edges); P = L.P;
   let defs = '';
   Object.entries(ECOL).forEach(([k,c]) => defs += `<marker id="ar-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L9 5L0 9z" fill="var(${c})"/></marker>`);
-  let paths = '', labels = '', backN = 0; const placed = [];
+  let paths = '', delPaths = '', labels = '', backN = 0; const placed = [], boxes = Object.values(P).flatMap(p => [{x: p.x, y: p.y, w: N, h: N}, {x: p.x - 24, y: p.y + N, w: N + 48, h: 70}]);
   M.edges.forEach((e, i) => {
     const a = P[e.from], b = P[e.to];
     const via = L.routes.get(e);
     const g = edgeGeom(a, b, via ? 0 : backN++, via);
     const k = {rec:'rec', new:'new', removed:'del'}[e.kind] || '';
     const mk = e.state === 'in_progress' || e.state === 'done' ? e.state : (k || 'normal');
-    paths += `<path class="e ${k} ${e.state ? 'st-' + e.state : ''}" data-i="${i}" data-m="${mk}" d="${g.d}" marker-end="url(#ar-${mk})"/>`;
-    if (e.label) { const lp = placeLabel(g, e.label, placed); labels += `<div class="el" data-i="${i}" style="left:${lp.x}px;top:${lp.y}px" title="${esc(e.label)}">${esc(e.label)}</div>`; }
+    // Conexão que sai (vermelha) vai por cima: senão some debaixo da recomendada que segue o mesmo trajeto.
+    const svg = `<path class="e ${k} ${e.state ? 'st-' + e.state : ''}" data-i="${i}" data-m="${mk}" d="${g.d}" marker-end="url(#ar-${mk})"/>`;
+    if (k === 'del') delPaths += svg; else paths += svg;
+    if (e.label) { const lp = placeLabel(g, e.label, placed, boxes); labels += `<div class="el" data-i="${i}" style="left:${lp.x}px;top:${lp.y}px;width:${lp.w}px" title="${esc(e.label)}">${esc(e.label)}</div>`; }
   });
   const limOf = id => M.limits.find(l => l.id === selLimit && l.node === id);
   let nodes = '';
@@ -677,14 +716,15 @@ function renderMap(){
     if (upd && n.state && STATE[n.state]) chips.push(chip(STATE[n.state]));
     const style = `left:${p.x}px;top:${p.y}px` + (lim ? `;--sev:var(${SEV[lim.severity||'info'][1]})` : '');
     nodes += `<div class="${cls.join(' ')}" data-id="${esc(n.id)}" style="${style}">${M.edges.some(e => e.to === n.id) ? '<span class="h in"></span>' : ''}${M.edges.some(e => e.from === n.id) ? '<span class="h out"></span>' : ''}<div class="box">${tileHtml(n)}</div>${flag}
-      <div class="nl"><div class="t1">${esc(n._step ? (simple ? (STEP_NAME[n.type] || 'Passo') : (n.label || n.id)) : simple ? (TYPE_NAME[n.type] || 'Serviço') : (n.label || n.id))}</div><div class="t2">${esc(n._step ? (simple ? (n.label || n.id) : (n.file || STEP_NAME[n.type] || '')) : simple ? (n.label || n.id) : (n.tech || TYPE_NAME[n.type] || ''))}</div>${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}</div></div>`;
+      <div class="nl"><div class="t1">${esc(n._step ? (simple ? stepName(n) : (n.label || n.id)) : simple ? (TYPE_NAME[n.type] || 'Serviço') : (n.label || n.id))}</div><div class="t2">${esc(n._step ? (simple ? (n.label || n.id) : (n.file || stepName(n))) : simple ? (n.label || n.id) : (n.tech || TYPE_NAME[n.type] || ''))}</div>${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}</div></div>`;
   });
   let legend = '';
+  if (tab === 'jour' && codeRecs) legend += `<span><i class="d" style="--c:var(--rec)"></i>Etapa recomendada</span><span><i style="--c:var(--chg)"></i>Etapa a alterar</span><span><i class="d" style="--c:var(--del)"></i>Substituída</span>`;
   if (tab === 'code' && codeRecs) legend += `<span><i class="d" style="--c:var(--rec)"></i>Passo recomendado</span><span><i style="--c:var(--chg)"></i>Código a alterar</span><span><i class="d" style="--c:var(--del)"></i>Substituída</span>`;
   if (tab === 'recs') legend += `<span><i class="d" style="--c:var(--rec)"></i>Recomendado</span><span><i class="d" style="--c:var(--del)"></i>Substituída</span>`;
   if (upd) legend += `<span><i style="--c:var(--new)"></i>Novo</span><span><i style="--c:var(--chg)"></i>Alterado</span><span><i class="d" style="--c:var(--del)"></i>Removido</span><span><i class="d" style="--c:var(--info)"></i>Em espera</span><span><i style="--c:var(--prog)"></i>Implementando</span><span><i style="--c:var(--done)"></i>Implementado</span>`;
   if (tab === 'current' && changesOn) legend += `<span><i style="--c:var(--new)"></i>Novo</span><span><i style="--c:var(--chg)"></i>Alterado</span>`;
-  el.innerHTML = `<div class="world" id="world"><svg width="1" height="1"><defs>${defs}</defs>${paths}</svg>${labels}${nodes}</div>
+  el.innerHTML = `<div class="world" id="world"><svg width="1" height="1"><defs>${defs}</defs>${paths}${delPaths}</svg>${labels}${nodes}</div>
     <div class="tools"><button id="zin" title="Aproximar">${svgI(UI.plus)}</button><button id="zout" title="Afastar">${svgI(UI.minus)}</button><button id="zfit" title="Ajustar à tela">${svgI(UI.fit)}</button><button id="simple" class="wide" role="switch" aria-checked="${simple}" title="Mostrar só o tipo de cada componente"><span class="sw"></span>Simplificado</button></div>
     <div class="hint"><span>Arraste para mover e use ${MOD} + rolagem para zoom</span><button id="godown">Listas ${svgI(UI.down).replace('<svg','<svg width="12" height="12" style="vertical-align:-2px"')}</button></div>
     <div class="br">${legend ? `<div class="legend">${legend}</div>` : ''}${infraRecsHtml()}${codeRecsBtnHtml()}</div>${barHtml()}${flowBarHtml()}${limitBarHtml()}${peekHtml()}`;
@@ -718,16 +758,16 @@ function infraRecsHtml(){
   return `<button class="float recbtn" id="infrarecs" role="switch" aria-checked="${tab === 'recs'}"><span class="sw"></span>Com recomendações <span class="cnt">${n}</span></button>`;
 }
 function flowBarHtml(){
-  if (tab !== 'code' || !M.flow) return '';
+  if (!isSteps() || !M.flow) return '';
   const f = M.flow;
-  const opts = flowsList().map(x => `<option value="${esc(x.id)}" ${x.id === f.id ? 'selected' : ''}>${esc(flowTitle(x) + (FLOW_KIND[x._kind] ? ' (' + FLOW_KIND[x._kind] + ')' : ''))}</option>`).join('');
+  const opts = curList().map(x => `<option value="${esc(x.id)}" ${x.id === f.id ? 'selected' : ''}>${esc(flowTitle(x) + (FLOW_KIND[x._kind] ? ' (' + FLOW_KIND[x._kind] + ')' : ''))}</option>`).join('');
   const where = f.node ? nodeLabel(f.node) : '';
-  return `<div class="float bar flowbar"><select id="flowsel" aria-label="Fluxo">${opts}</select><div class="bt"><div title="${esc(f.description || '')}">${esc([where && 'Roda em ' + where, f.description].filter(Boolean).join('. '))}</div></div></div>`;
+  return `<div class="float bar flowbar"><select id="flowsel" aria-label="${tab === 'jour' ? 'Jornada' : 'Fluxo'}">${opts}</select><div class="bt"><div title="${esc(f.description || '')}">${esc([where && 'Roda em ' + where, f.description].filter(Boolean).join('. '))}</div></div></div>`;
 }
 function codeRecsBtnHtml(){
-  if (tab !== 'code' || !M.flow) return '';
+  if (!isSteps() || !M.flow) return '';
   const r = frecs(M.flow), nrec = r.steps.length + r.changes.length;
-  return `<button class="float recbtn" id="coderecs" role="switch" aria-checked="${codeRecs}" ${nrec ? '' : 'disabled'}><span class="sw"></span>Com recomendações${nrec ? ` <span class="cnt">${nrec}</span>` : ''}</button>`;
+  return `<button class="float recbtn" id="coderecs" role="switch" aria-checked="${codeRecs && nrec > 0}" ${nrec ? '' : 'disabled'}><span class="sw"></span>Com recomendações${nrec ? ` <span class="cnt">${nrec}</span>` : ''}</button>`;
 }
 function limitBarHtml(){
   const l = selLimit && M.limits.find(x => x.id === selLimit);
@@ -737,6 +777,7 @@ function limitBarHtml(){
 }
 
 function stepPeekHtml(n){
+  if (n._jour) return jourPeekHtml(n);
   const f = M.flow, outs = M.edges.filter(e => e.from === n.id), ins = M.edges.filter(e => e.to === n.id);
   const lab = id => (M.nodes.find(x => x.id === id) || {}).label || id;
   const link = (id, extra) => `<a class="lnk" data-node="${esc(id)}">${esc(lab(id))}</a>${extra ? ` <span style="color:var(--muted)">(${esc(extra)})</span>` : ''}`;
@@ -755,6 +796,8 @@ function stepPeekHtml(n){
   if (ch) h += `<div class="sub">Recomendação</div><p style="margin-top:4px"><b style="color:var(--ink);font-weight:500">${esc(ch.label || 'Alterar este passo')}</b>${ch.why ? '. ' + esc(ch.why) : ''}</p><div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap">${sev(PRIO[ch.priority || 'media'] || PRIO.media)}${ch.effort ? chip(['Esforço ' + ch.effort, '--info']) : ''}</div>`;
   if (ins.length) h += `<div class="sub">Recebe de</div><p style="margin-top:4px">${ins.map(e => link(e.from, e.label)).join(', ')}</p>`;
   if (outs.length) h += `<div class="sub">Envia para</div><p style="margin-top:4px">${outs.map(e => link(e.to, e.label)).join(', ')}</p>`;
+  const usedIn = (S.map.journeys || []).flatMap(j => (j.steps || []).filter(s => s.flow === f.id && (!s.flow_step || s.flow_step === n.id)).map(s => ({j, s})));
+  if (usedIn.length) h += `<div class="sub">Nas jornadas</div><p style="margin-top:4px">${usedIn.map(({j, s}) => `<a class="lnk" data-jour="${esc(j.id)}" data-jstep="${esc(s.id)}">${esc(j.label || j.id)}</a> <span style="color:var(--muted)">(${esc(s.label || s.id)})</span>`).join(', ')}</p>`;
   if ((n.deps || []).length && S.cves) {
     const vs = stepCves(n);
     h += `<div class="sub">CVEs</div>` + (vs.length
@@ -776,6 +819,30 @@ function stepPeekHtml(n){
   return h + '</div>';
 }
 
+function jourPeekHtml(n){
+  const j = M.flow, outs = M.edges.filter(e => e.from === n.id), ins = M.edges.filter(e => e.to === n.id);
+  const lab = id => (M.nodes.find(x => x.id === id) || {}).label || id;
+  const link = (id, extra) => `<a class="lnk" data-node="${esc(id)}">${esc(lab(id))}</a>${extra ? ` <span style="color:var(--muted)">(${esc(extra)})</span>` : ''}`;
+  const ch = n._change;
+  peekCopy = n.kind === 'rec' ? jourRecPrompt([n]) : ch ? jourRecPrompt([ch]) : '';
+  let h = `<div class="float peek"><div style="display:flex;gap:8px;align-items:flex-start"><h2 style="flex:1">${tileHtml(n)}${esc(n.label || n.id)}</h2><button class="x" id="unsel" title="Fechar">${svgI(UI.close).replace('<svg','<svg width="15" height="15"')}</button></div>`;
+  const chips = [chip([stepName(n), '--info'])];
+  if (KIND[n.kind]) chips.push(chip(n.kind === 'changed' ? ['Alteração recomendada', '--chg'] : KIND[n.kind]));
+  h += `<div style="display:flex;gap:4px;margin-top:10px;flex-wrap:wrap">${chips.join('')}</div>`;
+  if (n.summary) h += `<div class="sub">O que acontece</div><p style="margin-top:4px">${esc(n.summary)}</p>`;
+  const comp = n.node ? ((S.map.nodes.find(x => x.id === n.node) || ((S.map.recommendations || {}).nodes || []).find(x => x.id === n.node)) || {}) : null;
+  const fl = n.flow ? (S.map.flows || []).find(f => f.id === n.flow) : null, fst = fl && n.flow_step ? (fl.steps || []).find(s => s.id === n.flow_step) : null;
+  const props = [['Componente', comp && `<a class="lnk" data-goto="${esc(n.node)}">${esc(comp.label || n.node)}</a>`],
+    ['Código', fl && `<a class="lnk" data-flow="${esc(fl.id)}" data-fstep="${esc(n.flow_step || '')}">${esc(flowTitle(fl))}</a>${fst ? ` <span style="color:var(--muted)">(${esc(fst.label || fst.id)})</span>` : ''}`],
+    ['Prioridade', n.priority && esc(n.priority)], ['Esforço', n.effort && esc(n.effort)]].filter(x => x[1]);
+  if (props.length) h += `<div class="props">${props.map(([k,v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>`;
+  if (n.why) h += `<div class="sub">Por que</div><p style="margin-top:4px">${esc(n.why)}</p>`;
+  if (ch) h += `<div class="sub">Recomendação</div><p style="margin-top:4px"><b style="color:var(--ink);font-weight:500">${esc(ch.label || 'Alterar esta etapa')}</b>${ch.why ? '. ' + esc(ch.why) : ''}</p>${ch.summary ? `<p style="margin-top:4px;color:var(--muted)">Como deve ficar: ${esc(ch.summary)}</p>` : ''}<div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap">${sev(PRIO[ch.priority || 'media'] || PRIO.media)}${ch.effort ? chip(['Esforço ' + ch.effort, '--info']) : ''}</div>`;
+  if (ins.length) h += `<div class="sub">Vem de</div><p style="margin-top:4px">${ins.map(e => link(e.from, e.label)).join(', ')}</p>`;
+  if (outs.length) h += `<div class="sub">Segue para</div><p style="margin-top:4px">${outs.map(e => link(e.to, e.label)).join(', ')}</p>`;
+  if (peekCopy) h += `<div class="peekfoot"><button class="btn sec" id="peekcp" title="Copiar para colar no Claude">${svgI(CP_ICON).replace('<svg', '<svg width="14" height="14" style="vertical-align:-2px;margin-right:6px"')}${n.kind === 'rec' ? 'Implementar no agente' : 'Aplicar no agente'}</button></div>`;
+  return h + '</div>';
+}
 function peekHtml(){
   const n = selNode && M.nodes.find(x => x.id === selNode);
   if (!n) return '';
@@ -813,7 +880,7 @@ function bounds(ids){
 function setupView(){
   const map = $('#map'), world = $('#world');
   const fitKey = Object.keys(P).sort().join(',');
-  const vk = tab === 'code' ? 'code:' + (M.flow ? M.flow.id : '') + ':' + codeRecs : tab;
+  const vk = isSteps() ? tab + ':' + (M.flow ? M.flow.id : '') + ':' + codeRecs : tab;
   let v = views[vk];
   const apply = smooth => { world.style.transition = smooth ? 'transform .35s ease' : ''; world.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.k})`; };
   const fit = smooth => {
@@ -942,6 +1009,18 @@ function cvesSection(){
   return h + '</div>';
 }
 
+function jstepsSection(){
+  const j = M.flow;
+  if (!j) return '<div class="sec"><div class="none">Nenhuma jornada mapeada.</div></div>';
+  let h = `<div class="sec"><div class="sh"><span class="meta">${mj([esc(j.label || j.id), `${M.nodes.length} etapas`, 'Clique para ver no mapa'])}</span></div>`;
+  return h + M.nodes.map(n => {
+    const fl = n.flow ? (S.map.flows || []).find(f => f.id === n.flow) : null;
+    const meta = mj([n.node ? `<b>${esc(nodeLabel(n.node))}</b>` : '', fl ? 'Código: ' + esc(fl.label || fl.id) : '']);
+    const tags = [];
+    if (n.kind === 'rec') tags.push(chip(KIND.rec)); if (n.kind === 'changed') tags.push(chip(['Alterar', '--chg']));
+    return `<div class="row ${selNode === n.id ? 'act' : ''}" data-step="${esc(n.id)}">${sev([stepName(n), '--info'])}<div><div class="rt">${esc(n.label || n.id)}</div>${meta ? `<div class="rm">${meta}</div>` : ''}${n.summary ? `<div class="rn">${esc(n.summary)}</div>` : ''}</div>${tags.length ? `<div class="rr">${tags.join('')}</div>` : '<div></div>'}<div></div></div>`;
+  }).join('') + '</div>';
+}
 function filesSection(){
   const f = M.flow;
   if (!f) return '<div class="sec"><div class="none">Nenhum fluxo de código mapeado.</div></div>';
@@ -954,16 +1033,16 @@ function filesSection(){
   }).join('') + '</div>';
 }
 function codeRecsSection(){
-  const f = M.flow, order = ['alta','media','baixa'];
+  const f = M.flow, order = ['alta','media','baixa'], J = tab === 'jour', prompt = J ? jourRecPrompt : codeRecPrompt;
   const rs = M.recs.slice().sort((a,b) => order.indexOf(a.priority||'media') - order.indexOf(b.priority||'media'));
-  let h = `<div class="sec"><div class="sh"><span class="meta">Clique para ver no fluxo com recomendações</span>${rs.length ? copyBtn(codeRecPrompt(rs), `Copiar ${rs.length === 1 ? '1 item' : rs.length + ' itens'}`, true) : ''}</div>`;
-  if (!rs.length) return h + '<div class="none">Nenhuma recomendação para este fluxo.</div></div>';
+  let h = `<div class="sec"><div class="sh"><span class="meta">Clique para ver ${J ? 'na jornada' : 'no fluxo'} com recomendações</span>${rs.length ? copyBtn(prompt(rs), `Copiar ${rs.length === 1 ? '1 item' : rs.length + ' itens'}`, true) : ''}</div>`;
+  if (!rs.length) return h + `<div class="none">Nenhuma recomendação para ${J ? 'esta jornada' : 'este fluxo'}.</div></div>`;
   const stepOf = id => (f.steps || []).find(s => s.id === id) || {};
   return h + rs.map(r => {
     const isNew = !!r._step, s = isNew ? r : stepOf(r.step);
-    const title = isNew ? `Novo ${(STEP_NAME[r.type] || 'passo').toLowerCase()}: ${r.label}` : `${s.label || r.step}: ${r.label || 'alterar'}`;
-    const meta = mj([isNew ? 'Novo passo' : 'Alterar código', s.file ? esc(s.file) : '', r.effort ? 'Esforço ' + esc(r.effort) : '']);
-    return `<div class="row" data-step="${esc(isNew ? r.id : r.step)}" data-rec="1">${sev(PRIO[r.priority||'media'] || PRIO.media)}<div><div class="rt">${esc(title)}</div><div class="rm">${meta}</div>${r.why ? `<div class="rn">${esc(r.why)}</div>` : ''}</div><div></div><div class="rc">${copyBtn(codeRecPrompt([r]), isNew ? 'Implementar no agente' : 'Aplicar no agente')}</div></div>`;
+    const title = isNew ? (J ? `Nova etapa (${stepName(r).toLowerCase()}): ${r.label}` : `Novo ${(STEP_NAME[r.type] || 'passo').toLowerCase()}: ${r.label}`) : `${s.label || r.step}: ${r.label || 'alterar'}`;
+    const meta = mj([isNew ? (J ? 'Nova etapa' : 'Novo passo') : (J ? 'Alterar etapa' : 'Alterar código'), s.file ? esc(s.file) : '', r.effort ? 'Esforço ' + esc(r.effort) : '']);
+    return `<div class="row" data-step="${esc(isNew ? r.id : r.step)}" data-rec="1">${sev(PRIO[r.priority||'media'] || PRIO.media)}<div><div class="rt">${esc(title)}</div><div class="rm">${meta}</div>${r.why ? `<div class="rn">${esc(r.why)}</div>` : ''}</div><div></div><div class="rc">${copyBtn(prompt([r]), isNew ? 'Implementar no agente' : 'Aplicar no agente')}</div></div>`;
   }).join('') + '</div>';
 }
 
@@ -1037,6 +1116,28 @@ function codeRecPrompt(rs){
   }).join('\n\n');
   return `Implemente ${rs.length > 1 ? 'estas recomendações' : 'esta recomendação'} no fluxo de código ${flowTitle(f)} do projeto ${projName()}.\n\n${body}\n\nO código sugerido é um ponto de partida: adapte aos padrões e aos nomes do projeto. ${RULE}\nAo terminar, atualize o fluxo ${f.id} em flows no .system-design/map.json (passos, arquivos, linhas e conexões), tire a recomendação implementada e rode python3 .system-design/sd.py build. Depois rode o build e os testes do projeto e me diga o resultado.`;
 }
+function jourRecPrompt(rs){
+  const j = M.flow || curFlow(), r0 = frecs(j), all = (j.steps || []).concat(r0.steps);
+  const stepOf = id => all.find(s => s.id === id) || {};
+  const codeOf = s => { const fl = s.flow && (S.map.flows || []).find(f => f.id === s.flow); if (!fl) return ''; const fs = s.flow_step && (fl.steps || []).find(x => x.id === s.flow_step); return `${flowTitle(fl)}${fs && fs.file ? ' (' + fs.file + (fs.lines ? ':' + fs.lines : '') + ')' : ''}`; };
+  const body = rs.map((r, i) => {
+    const pre = rs.length > 1 ? (i+1) + '. ' : '';
+    const prio = `   Prioridade: ${(PRIO[r.priority||'media'] || PRIO.media)[0]}.${r.effort ? ' Esforço: ' + r.effort + '.' : ''}`;
+    if (r.step) {
+      const s = stepOf(r.step), code = codeOf(s);
+      return [`${pre}Alterar a etapa "${s.label || r.step}" (${stepName({...s, _jour:true}).toLowerCase()}): ${r.label || ''}`, prio,
+        s.summary ? `   Hoje: ${s.summary}` : '', r.summary ? `   Como deve ficar: ${r.summary}` : '', r.why ? `   Por que: ${r.why}` : '',
+        code ? `   Código relacionado: ${code}` : ''].filter(Boolean).join('\n');
+    }
+    const before = r0.edges.filter(e => e.to === r.id).map(e => stepOf(e.from)), after = r0.edges.filter(e => e.from === r.id).map(e => stepOf(e.to));
+    const near = [...before, ...after].map(codeOf).filter(Boolean);
+    return [`${pre}Nova etapa: ${r.label} (${stepName({...r, _jour:true}).toLowerCase()})`, prio,
+      r.summary ? `   O que acontece: ${r.summary}` : '', r.why ? `   Por que: ${r.why}` : '',
+      before.length || after.length ? `   Entra entre: ${before.map(s => s.label).join(', ') || 'o início'} -> ${after.map(s => s.label).join(', ') || 'o fim'}` : '',
+      near.length ? `   Código relacionado: ${[...new Set(near)].join('; ')}` : ''].filter(Boolean).join('\n');
+  }).join('\n\n');
+  return `Implemente ${rs.length > 1 ? 'estas recomendações' : 'esta recomendação'} na jornada "${j.label || j.id}" do projeto ${projName()}.\n\n${body}\n\n${RULE}\nAo terminar, atualize a jornada ${j.id} em journeys no .system-design/map.json (etapas e conexões; tire a recomendação implementada), ajuste os fluxos de código que mudaram e rode python3 .system-design/sd.py build. Depois rode o build e os testes do projeto e me diga o resultado.`;
+}
 let toastT = null;
 function toast(msg){ let el = $('#toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); } el.textContent = msg; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 1800); }
 async function copyText(text, msg){
@@ -1048,6 +1149,7 @@ async function copyText(text, msg){
 /* ---------- abas das listas ---------- */
 function listTabs(){
   const out = [];
+  if (tab === 'jour') return [['jsteps', 'Etapas', M.nodes.length], ['coderecs', 'Recomendações', M.recs.length]];
   if (tab === 'code') {
     out.push(['files', 'Arquivos do fluxo', M.nodes.length], ['coderecs', 'Recomendações', M.recs.length]);
     out.push(['cves', 'CVEs', S.cves ? flowCves().length : '']);
@@ -1064,7 +1166,7 @@ function renderLists(){
   COPY = []; LTOOLS = '';
   const tabs = listTabs();
   if (!tabs.find(x => x[0] === listTab)) listTab = tabs[0][0];
-  const body = {update: updateSection, changes: changesSection, limits: limitsSection, recs: recsSection, cves: cvesSection, files: filesSection, coderecs: codeRecsSection}[listTab]();
+  const body = {update: updateSection, changes: changesSection, limits: limitsSection, recs: recsSection, cves: cvesSection, files: filesSection, jsteps: jstepsSection, coderecs: codeRecsSection}[listTab]();
   const old = $('#lists .lbody'), top = old ? old.scrollTop : 0;
   $('#lists').innerHTML = `<div class="lhead"><nav class="ltabs">${tabs.map(([k, n, c]) => `<button class="ltab ${listTab === k ? 'act' : ''}" data-ltab="${k}">${n}${c !== '' ? `<span class="cnt">${c}</span>` : ''}</button>`).join('')}</nav><div class="ltools">${LTOOLS}</div></div><div class="lbody">${body}</div>`;
   const nb = $('#lists .lbody'); if (nb) nb.scrollTop = top;
@@ -1075,17 +1177,18 @@ function renderHeader(){
   const m = S.map, pr = m.project || {};
   const tabs = []; if (S.pending) tabs.push(['update','Atualização']); tabs.push(['current','Infraestrutura']);
   const nf = flowsList().length; if (nf) tabs.push(['code','Fluxo de código']);
+  const nj = jourList().length; if (nj) tabs.push(['jour','Jornadas']);
   if (tab !== 'recs' && !tabs.find(t => t[0] === tab)) tab = tabs[0][0];
   document.title = (pr.name || 'Projeto') + ': System Design';
   $('#pname').textContent = pr.name || 'Projeto';
   const host = Object.entries(pr.hosting || {}).filter(([, v]) => v), nv = S.cves ? (S.cves.vulns || []).length : null;
-  const props = [['Versão', m.version || 1], ['Atualizado', m.updated && fmt(m.updated)], ['Componentes', m.nodes.length], ['Fluxos', nf || null],
+  const props = [['Versão', m.version || 1], ['Atualizado', m.updated && fmt(m.updated)], ['Componentes', m.nodes.length], ['Fluxos', nf || null], ['Jornadas', nj || null],
     ['CVEs', nv == null ? null : `${nv} na varredura de ${fmt(S.cves.scanned_at)}`]].filter(x => x[1] != null && x[1] !== '');
   $('#info').innerHTML = `<h3>${esc(pr.name || 'Projeto')}</h3>${pr.description ? `<p>${esc(pr.description)}</p>` : ''}`
     + `<div class="props">${props.map(([k, v]) => `<span>${k}</span><span>${esc(v)}</span>`).join('')}</div>`
     + (host.length ? `<div class="sub">Hospedagem</div><div class="props" style="margin-top:8px">${host.map(([k, v]) => `<span>${esc(k[0].toUpperCase() + k.slice(1))}</span><span>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</span>`).join('')}</div>` : '');
-  $('#tabs').innerHTML = tabs.map(([k,n]) => `<button class="tab ${tab===k || (k==='current' && tab==='recs') ?'act':''}" role="tab" aria-selected="${tab===k || (k==='current' && tab==='recs')}" data-tab="${k}">${n}${k==='update' ? `<span class="cnt">${esc(({proposed:'aguardando', approved:'aprovada', in_progress:'em andamento', rejected:'rejeitada'})[S.pending.status] || '')}</span>` : k==='code' ? `<span class="cnt">${nf}</span>` : ''}</button>`).join('');
-  document.querySelectorAll('.tab').forEach(b => b.onclick = () => { tab = b.dataset.tab; selNode = null; history.replaceState(null, '', '#' + tab); renderAll(); });
+  $('#tabs').innerHTML = tabs.map(([k,n]) => `<button class="tab ${tab===k || (k==='current' && tab==='recs') ?'act':''}" role="tab" aria-selected="${tab===k || (k==='current' && tab==='recs')}" data-tab="${k}">${n}${k==='update' ? `<span class="cnt">${esc(({proposed:'aguardando', approved:'aprovada', in_progress:'em andamento', rejected:'rejeitada'})[S.pending.status] || '')}</span>` : k==='code' ? `<span class="cnt">${nf}</span>` : k==='jour' ? `<span class="cnt">${nj}</span>` : ''}</button>`).join('');
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => { tab = b.dataset.tab === 'current' && codeRecs ? 'recs' : b.dataset.tab; selNode = null; history.replaceState(null, '', '#' + tab); renderAll(); });
 }
 function renderAll(){ if (!S) return; renderHeader(); renderMap(); renderLists(); bindLists(); }
 
@@ -1100,7 +1203,7 @@ function bindLists(){
   document.querySelectorAll('#lists a.lnk[href]').forEach(a => a.onclick = e => e.stopPropagation());
   document.querySelectorAll('#lists [data-limit], #map [data-limit]').forEach(r => r.onclick = () => selectLimit(r.dataset.limit));
   document.querySelectorAll('#lists [data-node], #map [data-node]').forEach(r => r.onclick = () => { selNode = r.dataset.node; selLimit = null; renderAll(); window.scrollTo({top:0, behavior:'smooth'}); window.__center && window.__center(selNode); });
-  document.querySelectorAll('#lists [data-rec]').forEach(r => r.onclick = () => { tab = 'recs'; selNode = r.dataset.rec; selLimit = null; history.replaceState(null, '', '#recs'); renderAll(); window.scrollTo({top:0, behavior:'smooth'}); window.__center && window.__center(selNode); });
+  document.querySelectorAll('#lists [data-rec]').forEach(r => r.onclick = () => { tab = 'recs'; codeRecs = true; selNode = r.dataset.rec; selLimit = null; history.replaceState(null, '', '#recs'); renderAll(); window.scrollTo({top:0, behavior:'smooth'}); window.__center && window.__center(selNode); });
   document.querySelectorAll('.filters[data-group]').forEach(f => f.querySelectorAll('button').forEach(b => b.onclick = () => { if (f.dataset.group === 'limit') limitFilter = b.dataset.v; else { cveFilter = b.dataset.v; cveAll = false; } renderLists(); bindLists(); }));
   const hd = $('#hidedev'); if (hd) hd.onclick = () => { cveHideDev = !cveHideDev; renderLists(); bindLists(); };
   const ca = $('#cveall'); if (ca) ca.onclick = () => { cveAll = true; renderLists(); bindLists(); };
@@ -1111,12 +1214,16 @@ function bindBar(){
   const u = $('#unsel'); if (u) u.onclick = () => { selNode = null; renderAll(); };
   const cl = $('#clearlim'); if (cl) cl.onclick = () => { selLimit = null; renderAll(); };
   const d = $('#dismiss'); if (d) d.onclick = () => { changesOn = false; renderAll(); };
-  const fs = $('#flowsel'); if (fs) { fs.onchange = () => { flowSel = fs.value; selNode = null; codeRecs = false; renderAll(); }; fs.onmousedown = e => e.stopPropagation(); }
-  const ir = $('#infrarecs'); if (ir) ir.onclick = () => { tab = tab === 'recs' ? 'current' : 'recs'; selNode = null; history.replaceState(null, '', '#' + tab); renderAll(); };
+  const fs = $('#flowsel'); if (fs) { fs.onchange = () => { if (tab === 'jour') jourSel = fs.value; else flowSel = fs.value; selNode = null; renderAll(); }; fs.onmousedown = e => e.stopPropagation(); }
+  const ir = $('#infrarecs'); if (ir) ir.onclick = () => { tab = tab === 'recs' ? 'current' : 'recs'; codeRecs = tab === 'recs'; selNode = null; history.replaceState(null, '', '#' + tab); renderAll(); };
   const cr = $('#coderecs'); if (cr) cr.onclick = () => { codeRecs = !codeRecs; selNode = null; codeView = 'new'; renderAll(); };
   const cc = $('#codecp'); if (cc) cc.onclick = e => { e.stopPropagation(); copyText(peekCode, 'Código copiado.'); };
   document.querySelectorAll('#map [data-cv]').forEach(b => b.onclick = e => { e.stopPropagation(); codeView = b.dataset.cv; renderMap(); });
-  document.querySelectorAll('#map [data-goto]').forEach(a => a.onclick = e => { e.stopPropagation(); const id = a.dataset.goto, isRec = !S.map.nodes.some(n => n.id === id); tab = isRec ? 'recs' : 'current'; selNode = id; history.replaceState(null, '', '#' + tab); renderAll(); window.__center && window.__center(id); });
+  document.querySelectorAll('#map [data-goto]').forEach(a => a.onclick = e => { e.stopPropagation(); const id = a.dataset.goto, isRec = !S.map.nodes.some(n => n.id === id); if (isRec) codeRecs = true; tab = codeRecs ? 'recs' : 'current'; selNode = id; history.replaceState(null, '', '#' + tab); renderAll(); window.__center && window.__center(id); });
+  // Jornada -> fluxo de código e de volta.
+  const go = (t, id, step) => { tab = t; if (t === 'jour') jourSel = id; else flowSel = id; selNode = step || null; selLimit = null; history.replaceState(null, '', '#' + t); renderAll(); if (step && window.__center) window.__center(step); };
+  document.querySelectorAll('#map [data-flow]').forEach(a => a.onclick = e => { e.stopPropagation(); go('code', a.dataset.flow, a.dataset.fstep); });
+  document.querySelectorAll('#map [data-jour]').forEach(a => a.onclick = e => { e.stopPropagation(); go('jour', a.dataset.jour, a.dataset.jstep); });
   const a = $('#approve'); if (a) a.onclick = async () => { a.disabled = true; await post('/api/approve'); poll(); };
   const r = $('#reject'); if (r) r.onclick = async () => { const reason = prompt('Motivo da rejeição (opcional):') || ''; await post('/api/reject', {reason}); poll(); };
   bindLists();
@@ -1125,11 +1232,12 @@ async function post(url, body){ try { await fetch(url, {method:'POST', headers:{
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && (selNode || selLimit)) { selNode = null; selLimit = null; renderAll(); } });
 
 /* ---------- ao vivo ---------- */
-function setLive(on){ live = on; const l = $('#live'); l.classList.toggle('on', on); l.textContent = on ? 'Ao vivo' : 'Estático'; }
+// Só avisa quando a página servida perde o sd.py serve; aberta como arquivo estático, não mostra nada.
+function setLive(on){ live = on; $('#live').hidden = on; }
 function accept(next, first){
   const hadPending = !!(S && S.pending);
   S = next;
-  if (first) { changesOn = consumeChanges(); tab = S.pending ? 'update' : 'current'; const h = location.hash.slice(1); if (['update','current','recs','code'].includes(h)) tab = h; return; }
+  if (first) { changesOn = consumeChanges(); tab = S.pending ? 'update' : 'current'; const h = location.hash.slice(1); if (['update','current','recs','code','jour'].includes(h)) tab = h; codeRecs = tab === 'recs'; return; }
   if (!hadPending && S.pending) { tab = 'update'; selNode = null; listTab = 'update'; }
   if (hadPending && !S.pending) { tab = 'current'; selNode = null; changesOn = consumeChanges(); }
 }

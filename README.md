@@ -20,6 +20,8 @@ system-design is a skill for AI agents. It keeps the project's architecture in `
 
 It also maps **code flows**: for each important route (for example `POST /api/orders`), the path the request takes through the code (route, middlewares, validation, controller, action, repository, response), with each file's code and a summary of what it does. A **With recommendations** toggle shows suggested new steps and suggested code changes.
 
+And it maps **user journeys**: each feature step by step from the user's point of view (click, screen, system, third party), with branches for cancel, error and expired link, linked to the components and code flows that run each step.
+
 The AI reads a summary of the map before touching the backend. When a task changes the flow (a new database, queue, external API or deploy), it proposes the change, you approve it on the page, and only then does it implement it, reporting progress in real time.
 
 ## Screenshots
@@ -70,6 +72,10 @@ The **Com recomendações** (With recommendations) toggle adds suggested steps (
   <img src="docs/screenshots/fluxo-codigo-recomendacoes.png" alt="Code flow with recommended steps" width="49%">
   <img src="docs/screenshots/fluxo-codigo-sugerido.png" alt="Current and suggested code of a step" width="49%">
 </p>
+
+The **Jornadas** (Journeys) tab draws one journey at a time, such as "delete client > confirm > delete in the database > back to the list". Each step shows who acts (user, screen, system, third party, decision, end), and the lines branch with short labels. Clicking a step opens its summary and links to the infrastructure component and to the code flow step that runs it; the code flow panel links back to the journeys that use it. With recommendations on, it shows missing steps (confirmation, warning, undo, notification), steps to change and lines that go away.
+
+The map covers every area of the app, not only what shows up in the infrastructure: each journey lists the `areas` it covers, areas left out on purpose go in `journey_skip` with the reason, and `sd.py check` lists every feature folder (or Next.js route) without a journey.
 
 > [!NOTE]
 > The screenshot data comes from [`examples/`](examples) and is fictional. The page itself is in Portuguese for now.
@@ -160,7 +166,7 @@ system-design-skill/
 ├── scripts/sd.py     Lifecycle CLI (propose, approve, set, finalize, cves, check, serve)
 ├── assets/viewer.html Map page
 ├── docs/screenshots/ README screenshots
-├── references/       map.json schema, code flows, limits, recommendations, new app
+├── references/       map.json schema, code flows, journeys, limits, recommendations, new app
 └── examples/         Example map
 ```
 
