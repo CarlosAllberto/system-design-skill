@@ -116,6 +116,17 @@ class SdTest(unittest.TestCase):
         self.map.write_text(json.dumps(m))
         self.assertNotIn("área sem jornada", run(self.root, "check").stdout)
 
+    def test_demo(self):
+        demo = self.root / "demo"
+        r = run(self.root, "demo", "--dir", str(demo), "--no-serve")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue((demo / ".system-design" / "index.html").exists())
+        self.assertFalse((demo / "AGENTS.md").exists())
+        r = subprocess.run([sys.executable, "-I", str(demo / ".system-design" / "sd.py"), "check"], cwd=demo, capture_output=True, text=True)
+        self.assertNotIn("área sem jornada", r.stdout)
+        self.assertNotIn("arquivo não encontrado", r.stdout)
+        self.assertNotEqual(run(self.root, "demo", "--dir", str(demo), "--no-serve").returncode, 0)  # pasta não vazia
+
     def test_version(self):
         self.assertTrue(run(self.root, "version").stdout.startswith("system-design "))
 

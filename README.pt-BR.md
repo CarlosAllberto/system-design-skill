@@ -83,6 +83,20 @@ O mapa cobre todas as áreas do app, não só o que aparece na infraestrutura: c
 > [!NOTE]
 > Projeto independente. A skill usa só a biblioteca padrão do Python 3.
 
+## Testar a demonstração
+
+Veja a página com uma loja fictícia (infraestrutura, 4 fluxos de código, 4 jornadas e CVEs) sem mapear um projeto:
+
+```bash
+git clone https://github.com/CarlosAllberto/system-design-skill
+cd system-design-skill
+python3 scripts/sd.py demo --open
+```
+
+Se a skill já está instalada, rode o mesmo comando com a cópia instalada (no Claude Code, `python3 ~/.claude/skills/system-design/scripts/sd.py demo --open`) ou, num projeto já mapeado, `python3 .system-design/sd.py demo --open`.
+
+O comando copia [`examples/map.example.json`](examples/map.example.json) e [`examples/cves.example.json`](examples/cves.example.json) para uma pasta temporária nova, gera a página e a serve em `http://localhost:4747/` (Ctrl+C para parar). Ele nunca mexe nos seus projetos: não grava `AGENTS.md` nem `.gitignore`. Opções: `--port 4800` para outra porta, `--dir demo-sd` para guardar a pasta onde você quiser (precisa ser nova ou vazia) e `--no-serve` para só gerar a página. A pasta também tem pastas em `src/features/`, então o `sd.py check` dentro dela mostra a checagem de cobertura das jornadas.
+
 ## Instalação
 
 ```bash
@@ -130,7 +144,7 @@ python3 .system-design/sd.py check
 python3 .system-design/sd.py version
 ```
 
-Um exemplo para testar fica em [`examples/map.example.json`](examples/map.example.json). Para ver a aba de vulnerabilidades, copie também [`examples/cves.example.json`](examples/cves.example.json) para `.system-design/cves.json` (os dados são fictícios) e rode `build`.
+Para abrir o mapa de exemplo, rode `sd.py demo` (veja [Testar a demonstração](#testar-a-demonstração)).
 
 ## O que o init altera no projeto
 
@@ -163,7 +177,7 @@ Nenhum conteúdo do `map.json` (nomes de projeto, limites, descrições) é envi
 ```
 system-design-skill/
 ├── SKILL.md          Instruções para o agente
-├── scripts/sd.py     CLI do ciclo de vida (propose, approve, set, finalize, cves, check, serve)
+├── scripts/sd.py     CLI do ciclo de vida (propose, approve, set, finalize, cves, check, serve, demo)
 ├── assets/viewer.html Página do mapa
 ├── docs/screenshots/ Capturas do README
 ├── references/       Esquema do map.json, fluxos de código, jornadas, limites, recomendações, app novo
