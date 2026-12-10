@@ -76,6 +76,46 @@ class SdTest(unittest.TestCase):
         skill = json.loads((self.root / ".system-design" / "skill.json").read_text())
         self.assertEqual(skill["source"], str(SD))
 
+    def test_warns_loose_recommendation(self):
+        m = json.loads(self.map.read_text())
+        m["recommendations"] = {"nodes": [
+            {"id": "solta", "label": "S", "type": "service"},
+            {"id": "plano", "label": "P", "type": "service", "improves": ["api"]},
+        ]}
+        self.map.write_text(json.dumps(m))
+        out = run(self.root, "build")
+        out = out.stdout + out.stderr
+        self.assertIn("recomendação solta: sem conexão", out)
+        self.assertNotIn("recomendação plano: sem conexão", out)
+
+    def test_journey_refs(self):
+        m = json.loads(self.map.read_text())
+        m["journeys"] = [{"id": "j", "label": "J", "steps": [
+            {"id": "a", "label": "A", "type": "user"},
+            {"id": "b", "label": "B", "type": "system", "flow": "create-user", "flow_step": "nao-existe", "node": "api"},
+            {"id": "c", "label": "C", "type": "outro", "flow": "sumiu"},
+        ], "edges": [{"from": "a", "to": "zz"}]}]
+        self.map.write_text(json.dumps(m))
+        out = run(self.root, "build")
+        text = out.stdout + out.stderr
+        self.assertIn("flow_step 'nao-existe' não existe no fluxo create-user", text)
+        self.assertIn("flow 'sumiu' não é um fluxo de código", text)
+        self.assertIn("type 'outro' desconhecido", text)
+        self.assertIn("etapa 'zz' não existe", text)
+        self.assertNotEqual(out.returncode, 0)
+
+    def test_journey_area_coverage(self):
+        for a in ("tasks", "crm", "landing"):
+            (self.root / "src" / "features" / a).mkdir(parents=True)
+        m = json.loads(self.map.read_text())
+        m["journeys"] = [{"id": "j", "label": "J", "areas": ["tasks"], "steps": [{"id": "a", "label": "A", "type": "user"}]}]
+        self.map.write_text(json.dumps(m))
+        out = run(self.root, "check").stdout
+        self.assertIn("área sem jornada (src/features): crm, landing", out)
+        m["journey_skip"] = {"crm": "x", "landing": "página de marketing"}
+        self.map.write_text(json.dumps(m))
+        self.assertNotIn("área sem jornada", run(self.root, "check").stdout)
+
     def test_version(self):
         self.assertTrue(run(self.root, "version").stdout.startswith("system-design "))
 
