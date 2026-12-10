@@ -20,6 +20,8 @@ system-design is a skill for AI agents. It keeps the project's architecture in `
 
 It also maps **code flows**: for every route and job (for example `POST /api/orders`), the path the request takes through the code (route, middlewares, validation, controller, action, repository, response), with each file's code and a summary of what it does. A **With recommendations** toggle shows suggested new steps and suggested code changes.
 
+And it maps **user journeys**: each feature step by step from the user's point of view (click, screen, system, third party), with branches for cancel, error and expired link, linked to the components and code flows that run each step.
+
 The AI reads a summary of the map before touching the backend. When a task changes the flow (a new database, queue, external API or deploy), it proposes the change, you approve it on the page, and only then does it implement it, reporting progress in real time.
 
 ## Screenshots
@@ -71,11 +73,29 @@ The **Com recomendações** (With recommendations) toggle adds suggested steps (
   <img src="docs/screenshots/fluxo-codigo-sugerido.png" alt="Current and suggested code of a step" width="49%">
 </p>
 
+The **Jornadas** (Journeys) tab draws one journey at a time, such as "delete client > confirm > delete in the database > back to the list". Each step shows who acts (user, screen, system, third party, decision, end), and the lines branch with short labels. Clicking a step opens its summary and links to the infrastructure component and to the code flow step that runs it; the code flow panel links back to the journeys that use it. With recommendations on, it shows missing steps (confirmation, warning, undo, notification), steps to change and lines that go away.
+
+The map covers every area of the app, not only what shows up in the infrastructure: each journey lists the `areas` it covers, areas left out on purpose go in `journey_skip` with the reason, and `sd.py check` lists every feature folder (or Next.js route) without a journey.
+
 > [!NOTE]
 > The screenshot data comes from [`examples/`](examples) and is fictional. The page itself is in Portuguese for now.
 
 > [!NOTE]
 > Independent project. The skill uses only the Python 3 standard library.
+
+## Try the demo
+
+See the page with a fictional store (infrastructure, 4 code flows, 4 journeys and CVEs) without mapping a project:
+
+```bash
+git clone https://github.com/CarlosAllberto/system-design-skill
+cd system-design-skill
+python3 scripts/sd.py demo --open
+```
+
+If the skill is already installed, call `/system-design demo`, or run the same command with the installed copy (in Claude Code, `python3 ~/.claude/skills/system-design/scripts/sd.py demo --open`) or, in a project you already mapped, `python3 .system-design/sd.py demo --open`.
+
+The command copies [`examples/map.example.json`](examples/map.example.json) and [`examples/cves.example.json`](examples/cves.example.json) to a new temporary folder, builds the page and serves it at `http://localhost:4747/` (Ctrl+C stops it). It never touches your projects: no `AGENTS.md` or `.gitignore` is written. Options: `--port 4800` for another port, `--dir demo-sd` to keep the folder somewhere you choose (it must be new or empty) and `--no-serve` to only build. The folder also has `src/features/` folders, so `sd.py check` inside it shows the journey coverage check.
 
 ## Install
 
@@ -104,12 +124,13 @@ Call the skill with a command. The agent runs the scripts behind the scenes, so 
 /system-design propose add Redis            propose an infrastructure change for you to approve
 /system-design approve                      approve the proposal (the page button does the same)
 /system-design apply                        implement the approved update
+/system-design demo                         open the example map, without mapping anything
 /system-design help                         list every command
 ```
 
 | Command | What it does |
 | --- | --- |
-| `init` | Maps the project: reads the code, asks all its questions in one round and writes the map with nodes, connections, limits, recommendations, CVEs and the code flow of every route and job in the project. In a project with no backend, it designs the target architecture as a proposal. If the project is already mapped, it runs `update` |
+| `init` | Maps the project: reads the code, asks all its questions in one round and writes the map with nodes, connections, limits, recommendations, CVEs, user journeys and the code flow of every route and job in the project. In a project with no backend, it designs the target architecture as a proposal. If the project is already mapped, it runs `update` |
 | `new [idea]` | Designs the backend of a new app from the idea |
 | `run` | Builds and opens the live page (`http://localhost:4747`) |
 | `update` | Resyncs the map with the code (mapping new routes) and brings the new skill version into the project |
@@ -122,6 +143,7 @@ Call the skill with a command. The agent runs the scripts behind the scenes, so 
 | `cves` | Scans the dependencies for known vulnerabilities |
 | `build` | Regenerates the page and the AI summary |
 | `version` | Shows the skill version in the project |
+| `demo` | Opens the page with the fictional example map in a temporary folder, without touching your project (see [Try the demo](#try-the-demo)) |
 | `help` | Lists the commands |
 
 Commands also accept Portuguese aliases (`mapear`, `abrir`, `atualizar`, `fluxo`, `propor`, `aprovar`, `implementar`, `ajuda`). With no command, `/system-design` shows the `status`. Natural-language requests still work, such as "map the system design of this project" or "show the code flow of POST /api/orders with recommendations".
@@ -138,7 +160,7 @@ Behind the commands, the skill follows 5 modes:
 
 The commands work in agents with skill slash commands, such as Claude Code. In another agent, ask in text ("system-design run") or run the CLI directly: `python3 .system-design/sd.py <command>` (see `sd.py --help`).
 
-An example to try is in [`examples/map.example.json`](examples/map.example.json). To see the vulnerabilities tab, also copy [`examples/cves.example.json`](examples/cves.example.json) to `.system-design/cves.json` (the data is fictional) and run `build`.
+To open the example map, run `sd.py demo` (see [Try the demo](#try-the-demo)).
 
 ## What init changes in your project
 
@@ -171,10 +193,10 @@ No content from `map.json` (project names, limits, descriptions) is sent to thir
 ```
 system-design-skill/
 ├── SKILL.md          Instructions for the agent
-├── scripts/sd.py     Lifecycle CLI (propose, approve, set, finalize, cves, check, serve)
+├── scripts/sd.py     Lifecycle CLI (propose, approve, set, finalize, cves, check, serve, demo)
 ├── assets/viewer.html Map page
 ├── docs/screenshots/ README screenshots
-├── references/       map.json schema, code flows, limits, recommendations, new app
+├── references/       map.json schema, code flows, journeys, limits, recommendations, new app
 └── examples/         Example map
 ```
 

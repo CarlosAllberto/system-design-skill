@@ -72,7 +72,7 @@
 - `severity`: `info` (conhecido, sem risco próximo), `warn` (vai apertar com o crescimento), `crit` (já é gargalo ou risco de queda).
 - Na página, o nó só ganha o estilo de alerta quando o usuário clica no limite na lista.
 
-**recommendation node**: igual a um node, mais `why`, `priority` (`alta`, `media` ou `baixa`), `effort`, `cost`, `resolves` (ids dos limites que ela resolve) e `improves` (ids dos nós existentes que ela melhora). Os ids não podem repetir ids de nós existentes.
+**recommendation node**: igual a um node, mais `why`, `priority` (`alta`, `media` ou `baixa`), `effort`, `cost`, `resolves` (ids dos limites que ela resolve) e `improves` (ids dos nós existentes que ela melhora). Ligue cada recomendação por `recommendations.edges` ou `improves`: sem conexão própria, a página a liga com uma seta "melhora" a cada nó de `improves`; sem os dois, o `validate` avisa que ela fica solta. Os ids não podem repetir ids de nós existentes.
 
 **recommendations.edges**: conexões do mapa recomendado (podem ligar nós existentes e recomendados). **remove_edges**: conexões atuais que a recomendação substitui (aparecem tracejadas em vermelho).
 
@@ -121,6 +121,49 @@ Guia completo em `code-flows.md`. Cada fluxo é uma rota ou job, com os passos q
 **edges**: sem `edges`, os passos ficam ligados em linha, na ordem da lista. Use `edges` quando o fluxo se ramifica (ex.: o controller chama a action e depois responde).
 
 **recommendations**: `steps` (passos novos, com `why`, `priority`, `effort` e `code` sugerido), `edges` (conexões do fluxo recomendado), `remove_edges` (conexões atuais que saem) e `changes` (mudança num passo existente: `step`, `label`, `why`, `priority`, `effort` e `code` sugerido). Os ids de `steps` recomendados não podem repetir ids de passos atuais.
+
+## Jornadas (`journeys`)
+
+Guia completo em `journeys.md`. Cada jornada é o passo a passo de uma funcionalidade do ponto de vista de quem usa, com as etapas do sistema no meio.
+
+```json
+"journeys": [
+  {
+    "id": "excluir-cliente",
+    "label": "Excluir cliente",
+    "description": "Owner exclui um cliente e os dados ligados a ele.",
+    "steps": [
+      { "id": "clica", "label": "Clica em Excluir cliente", "type": "user", "summary": "Na ficha do cliente, menu ... > Excluir." },
+      { "id": "confirma", "label": "Digita o nome para confirmar", "type": "ui", "summary": "Modal pede o nome do cliente; o botão só libera com o texto igual." },
+      { "id": "apaga", "label": "Exclui no banco", "type": "system", "node": "db", "flow": "delete-client", "flow_step": "rpc", "summary": "RPC apaga o cliente; a RLS recusa quem não é owner." },
+      { "id": "erro", "label": "Mostra o erro", "type": "ui", "summary": "Toast com a mensagem; o cliente continua na lista." },
+      { "id": "fim", "label": "Volta para a lista de clientes", "type": "end" }
+    ],
+    "edges": [
+      { "from": "clica", "to": "confirma" },
+      { "from": "confirma", "to": "apaga", "label": "nome confere" },
+      { "from": "apaga", "to": "fim", "label": "ok" },
+      { "from": "apaga", "to": "erro", "label": "falhou" }
+    ],
+    "recommendations": {
+      "steps": [ { "id": "aviso", "label": "Avisa o que será apagado", "type": "ui", "summary": "Lista projetos e tarefas que somem junto.", "why": "Hoje a exclusão leva os projetos sem avisar.", "priority": "alta", "effort": "baixo" } ],
+      "edges": [ { "from": "clica", "to": "aviso" }, { "from": "aviso", "to": "confirma" } ],
+      "remove_edges": [ { "from": "clica", "to": "confirma" } ],
+      "changes": [ { "step": "fim", "label": "Mostrar desfazer", "summary": "Toast com Desfazer por 10 s.", "why": "Exclusão por engano não tem volta.", "priority": "media", "effort": "médio" } ]
+    }
+  }
+]
+```
+
+**journey**: `id`, `label` (obrigatório), `description`, `areas` (pastas de feature ou segmentos de rota que a jornada cobre, usados pelo `check`), `steps`, `edges` opcional (sem elas, as etapas seguem em linha) e `recommendations`.
+
+**step**: `id`, `label`, `type` (`user` = ação de quem usa, `ui` = o que a tela mostra ou faz, `system` = processamento no backend, `external` = serviço de terceiro, `decision` = escolha ou verificação que ramifica, `end` = onde a jornada termina), `summary`, `node` (nó do mapa) e `flow` + `flow_step` (fluxo de código e passo que executam a etapa; na página viram links). Sem `file` nem `code`: o código fica no fluxo de código.
+
+**recommendations**: igual à dos fluxos de código, sem `code`. Em `changes`, `summary` diz como a etapa deve ficar.
+
+No topo do mapa, `journey_skip` (`{"landing": "página de marketing"}`) lista as áreas sem jornada de propósito, com o motivo; o `check` aponta cada área que não está em nenhum `areas` nem em `journey_skip`.
+
+O `validate` avisa quando `node`, `flow` ou `flow_step` não existem. Jornadas não passam por proposta: edite `journeys` direto no `map.json`.
 
 ## Proposta (entrada do `sd.py propose`)
 

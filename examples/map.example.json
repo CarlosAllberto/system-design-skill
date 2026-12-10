@@ -806,6 +806,852 @@
           }
         ]
       }
+    },
+    {
+      "id": "cancel-order",
+      "label": "Cancelar pedido",
+      "method": "POST",
+      "route": "/api/orders/:id/cancel",
+      "node": "api",
+      "description": "Cliente cancela um pedido pago que ainda não foi enviado; o estorno é confirmado depois pelo webhook.",
+      "steps": [
+        {
+          "id": "router",
+          "label": "Rota POST /api/orders/:id/cancel",
+          "type": "route",
+          "file": "src/routes/orders.ts",
+          "lang": "ts",
+          "summary": "Liga a rota aos middlewares e ao controller.",
+          "code": "ordersRouter.post('/:id/cancel', requireAuth, cancelOrderController);",
+          "symbol": "ordersRouter.post"
+        },
+        {
+          "id": "auth-mw",
+          "label": "requireAuth",
+          "type": "middleware",
+          "file": "src/middlewares/auth.ts",
+          "lang": "ts",
+          "summary": "Confere o token e põe o usuário em req.user.",
+          "code": "export async function requireAuth(req, res, next) {\n  const token = req.header('Authorization')?.replace('Bearer ', '');\n  const user = token && (await auth.verify(token));\n  if (!user) return res.status(401).json({ error: 'unauthorized' });\n  req.user = user;\n  next();\n}",
+          "symbol": "requireAuth",
+          "node": "auth"
+        },
+        {
+          "id": "controller",
+          "label": "cancelOrderController",
+          "type": "controller",
+          "file": "src/controllers/orders.ts",
+          "lang": "ts",
+          "summary": "Chama a action e traduz o resultado em status HTTP.",
+          "code": "export async function cancelOrderController(req: Request, res: Response) {\n  const result = await cancelOrder(req.user.id, req.params.id);\n  if (result === 'not_found') return res.status(404).json({ error: 'not_found' });\n  if (result === 'already_shipped') return res.status(409).json({ error: 'already_shipped' });\n  return res.status(202).json({ status: 'refund_requested' });\n}",
+          "symbol": "cancelOrderController"
+        },
+        {
+          "id": "action",
+          "label": "cancelOrder",
+          "type": "action",
+          "file": "src/actions/cancel-order.ts",
+          "lang": "ts",
+          "summary": "Relê o pedido, recusa se já saiu e pede o estorno total ao provedor.",
+          "code": "export async function cancelOrder(userId: string, orderId: string) {\n  const order = await ordersRepo.findForUser(orderId, userId);\n  if (!order) return 'not_found';\n  if (order.status === 'shipped' || order.status === 'delivered') return 'already_shipped';\n\n  await payments.refunds.create({ payment_intent: order.paymentIntentId });\n  await ordersRepo.setStatus(order.id, 'cancel_requested');\n  return 'ok';\n}",
+          "symbol": "cancelOrder",
+          "node": "payments"
+        },
+        {
+          "id": "repo",
+          "label": "ordersRepo.setStatus",
+          "type": "repository",
+          "file": "src/repositories/orders.ts",
+          "lang": "ts",
+          "summary": "Atualiza o status do pedido.",
+          "code": "async setStatus(id: string, status: OrderStatus) {\n  await db.query('UPDATE orders SET status = $2, updated_at = now() WHERE id = $1', [id, status]);\n}",
+          "symbol": "ordersRepo.setStatus",
+          "node": "db"
+        },
+        {
+          "id": "response",
+          "label": "202 refund_requested",
+          "type": "response",
+          "file": "src/controllers/orders.ts",
+          "lang": "ts",
+          "summary": "O cancelamento termina quando o webhook confirma o estorno.",
+          "code": "return res.status(202).json({ status: 'refund_requested' });"
+        }
+      ],
+      "recommendations": {
+        "steps": [],
+        "edges": [],
+        "remove_edges": [],
+        "changes": [
+          {
+            "step": "action",
+            "label": "Status condicional contra corrida",
+            "priority": "alta",
+            "effort": "baixo",
+            "why": "Entre ler o pedido e pedir o estorno, o estoque pode marcar o pedido como enviado: o cliente recebe o produto e o dinheiro de volta.",
+            "code": "export async function cancelOrder(userId: string, orderId: string) {\n  // Trava o pedido antes de estornar: só cancela se ainda estiver pago.\n  const order = await ordersRepo.markCancelRequested(orderId, userId); // UPDATE ... WHERE status = 'paid' RETURNING *\n  if (!order) return 'already_shipped';\n\n  await payments.refunds.create(\n    { payment_intent: order.paymentIntentId },\n    { idempotencyKey: `cancel:${order.id}` },\n  );\n  return 'ok';\n}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "admin-refund",
+      "label": "Reembolso parcial (admin)",
+      "method": "POST",
+      "route": "/api/admin/orders/:id/refunds",
+      "node": "api",
+      "description": "Atendente devolve parte do valor; acima do limite precisa da aprovação de um gestor.",
+      "steps": [
+        {
+          "id": "router",
+          "label": "Rota POST /api/admin/orders/:id/refunds",
+          "type": "route",
+          "file": "src/routes/admin.ts",
+          "lang": "ts",
+          "summary": "Rotas do painel exigem login e papel de atendente.",
+          "code": "adminRouter.post('/orders/:id/refunds', requireAuth, requireRole('support'), validate(refundSchema), createRefundController);",
+          "symbol": "adminRouter.post"
+        },
+        {
+          "id": "role-mw",
+          "label": "requireRole",
+          "type": "middleware",
+          "file": "src/middlewares/role.ts",
+          "lang": "ts",
+          "summary": "Recusa quem não tem o papel pedido.",
+          "code": "export const requireRole = (role: Role) => (req, res, next) =>\n  req.user.roles.includes(role) ? next() : res.status(403).json({ error: 'forbidden' });",
+          "symbol": "requireRole"
+        },
+        {
+          "id": "validate",
+          "label": "validate(refundSchema)",
+          "type": "validator",
+          "file": "src/schemas/refund.ts",
+          "lang": "ts",
+          "summary": "Valor positivo em centavos e motivo obrigatório.",
+          "code": "export const refundSchema = z.object({\n  amount: z.number().int().positive(),\n  reason: z.string().trim().min(3).max(500),\n});",
+          "symbol": "refundSchema"
+        },
+        {
+          "id": "controller",
+          "label": "createRefundController",
+          "type": "controller",
+          "file": "src/controllers/admin-refunds.ts",
+          "lang": "ts",
+          "summary": "Devolve 202 quando precisa de aprovação e 201 quando estornou.",
+          "code": "export async function createRefundController(req: Request, res: Response) {\n  const r = await createRefund(req.user, req.params.id, req.body);\n  if (r.kind === 'too_much') return res.status(422).json({ error: 'amount_exceeds_balance' });\n  if (r.kind === 'needs_approval') return res.status(202).json({ approvalId: r.approvalId });\n  return res.status(201).json(r.refund);\n}",
+          "symbol": "createRefundController"
+        },
+        {
+          "id": "action",
+          "label": "createRefund",
+          "type": "action",
+          "file": "src/actions/create-refund.ts",
+          "lang": "ts",
+          "summary": "Confere o saldo reembolsável, aplica o limite do atendente e estorna no provedor.",
+          "code": "const SUPPORT_LIMIT = 20_000; // R$ 200,00\n\nexport async function createRefund(actor: User, orderId: string, input: RefundInput) {\n  const order = await ordersRepo.findById(orderId);\n  const left = order.total - (await refundsRepo.sumForOrder(orderId));\n  if (input.amount > left) return { kind: 'too_much' } as const;\n\n  if (input.amount > SUPPORT_LIMIT && !actor.roles.includes('manager')) {\n    const approvalId = await approvalsRepo.request(orderId, actor.id, input);\n    return { kind: 'needs_approval', approvalId } as const;\n  }\n\n  const refund = await payments.refunds.create({ payment_intent: order.paymentIntentId, amount: input.amount });\n  return { kind: 'done', refund: await refundsRepo.insert(orderId, actor.id, input, refund.id) } as const;\n}",
+          "symbol": "createRefund",
+          "node": "payments"
+        },
+        {
+          "id": "repo",
+          "label": "refundsRepo.insert",
+          "type": "repository",
+          "file": "src/repositories/refunds.ts",
+          "lang": "ts",
+          "summary": "Grava o reembolso com o id do provedor.",
+          "code": "async insert(orderId: string, actorId: string, input: RefundInput, providerId: string) {\n  const { rows } = await db.query(\n    'INSERT INTO refunds (order_id, actor_id, amount, reason, provider_id) VALUES ($1,$2,$3,$4,$5) RETURNING *',\n    [orderId, actorId, input.amount, input.reason, providerId],\n  );\n  return rows[0];\n}",
+          "symbol": "refundsRepo.insert",
+          "node": "db"
+        },
+        {
+          "id": "queue",
+          "label": "publish refund.created",
+          "type": "queue",
+          "file": "src/actions/create-refund.ts",
+          "lang": "ts",
+          "summary": "O worker manda o e-mail ao cliente.",
+          "code": "await queue.publish('refund.created', { refundId: refund.id });",
+          "node": "queue"
+        }
+      ],
+      "recommendations": {
+        "steps": [
+          {
+            "id": "audit",
+            "label": "auditLog.record",
+            "type": "repository",
+            "file": "src/repositories/audit.ts",
+            "lang": "ts",
+            "node": "db",
+            "summary": "Grava quem fez, quem aprovou, valor e motivo numa tabela só de inserção.",
+            "why": "Hoje só o refunds guarda o atendente; aprovações e tentativas recusadas não deixam rastro.",
+            "priority": "alta",
+            "effort": "baixo",
+            "code": "export async function record(e: { actorId: string; action: string; target: string; data: unknown }) {\n  await db.query(\n    'INSERT INTO audit_log (actor_id, action, target, data) VALUES ($1, $2, $3, $4)',\n    [e.actorId, e.action, e.target, JSON.stringify(e.data)],\n  );\n}"
+          }
+        ],
+        "edges": [
+          {
+            "from": "repo",
+            "to": "audit"
+          },
+          {
+            "from": "audit",
+            "to": "queue"
+          }
+        ],
+        "remove_edges": [
+          {
+            "from": "repo",
+            "to": "queue"
+          }
+        ],
+        "changes": [
+          {
+            "step": "action",
+            "label": "Saldo com lock e idempotência",
+            "priority": "alta",
+            "effort": "médio",
+            "why": "Dois atendentes reembolsando ao mesmo tempo passam os dois pela conferência de saldo e devolvem mais que o total.",
+            "code": "return db.tx(async t => {\n  const order = await t.one('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [orderId]);\n  const left = order.total - (await refundsRepo.sumForOrder(orderId, t));\n  if (input.amount > left) return { kind: 'too_much' } as const;\n  // ... limite do atendente igual ao atual\n  const refund = await payments.refunds.create(\n    { payment_intent: order.paymentIntentId, amount: input.amount },\n    { idempotencyKey: `refund:${orderId}:${left}:${input.amount}` },\n  );\n  return { kind: 'done', refund: await refundsRepo.insert(orderId, actor.id, input, refund.id, t) } as const;\n});"
+          }
+        ]
+      }
     }
-  ]
+  ],
+  "journeys": [
+    {
+      "id": "fazer-pedido",
+      "label": "Fazer um pedido",
+      "areas": [
+        "orders",
+        "checkout"
+      ],
+      "description": "Cliente monta o carrinho, paga e recebe a confirmação por e-mail.",
+      "steps": [
+        {
+          "id": "carrinho",
+          "label": "Clica em Finalizar compra",
+          "type": "user",
+          "summary": "No carrinho, com pelo menos um item."
+        },
+        {
+          "id": "login",
+          "label": "Está logado?",
+          "type": "decision",
+          "summary": "O middleware de auth confere a sessão.",
+          "node": "auth",
+          "flow": "post-orders",
+          "flow_step": "auth-mw"
+        },
+        {
+          "id": "entra",
+          "label": "Tela de login",
+          "type": "ui",
+          "summary": "Volta ao carrinho depois de entrar."
+        },
+        {
+          "id": "valida",
+          "label": "Valida o pedido",
+          "type": "system",
+          "summary": "Itens, quantidades e endereço.",
+          "node": "api",
+          "flow": "post-orders",
+          "flow_step": "validate-mw"
+        },
+        {
+          "id": "invalido",
+          "label": "Mostra o campo com erro",
+          "type": "ui",
+          "summary": "O carrinho continua como estava."
+        },
+        {
+          "id": "grava",
+          "label": "Grava o pedido",
+          "type": "system",
+          "summary": "Pedido pendente no banco.",
+          "node": "db",
+          "flow": "post-orders",
+          "flow_step": "repo"
+        },
+        {
+          "id": "paga",
+          "label": "Paga no checkout",
+          "type": "external",
+          "summary": "Página de pagamento do provedor.",
+          "node": "payments"
+        },
+        {
+          "id": "recusado",
+          "label": "Pagamento recusado",
+          "type": "ui",
+          "summary": "Pode tentar outro cartão."
+        },
+        {
+          "id": "email",
+          "label": "Envia o e-mail de confirmação",
+          "type": "system",
+          "summary": "Pela fila, no worker.",
+          "node": "email",
+          "flow": "post-orders",
+          "flow_step": "publish"
+        },
+        {
+          "id": "fim",
+          "label": "Tela \"Pedido confirmado\"",
+          "type": "end",
+          "summary": "Com número do pedido e prazo."
+        }
+      ],
+      "edges": [
+        {
+          "from": "carrinho",
+          "to": "login"
+        },
+        {
+          "from": "login",
+          "to": "entra",
+          "label": "não"
+        },
+        {
+          "from": "entra",
+          "to": "login"
+        },
+        {
+          "from": "login",
+          "to": "valida",
+          "label": "sim"
+        },
+        {
+          "from": "valida",
+          "to": "invalido",
+          "label": "inválido"
+        },
+        {
+          "from": "valida",
+          "to": "grava",
+          "label": "ok"
+        },
+        {
+          "from": "grava",
+          "to": "paga"
+        },
+        {
+          "from": "paga",
+          "to": "recusado",
+          "label": "recusado"
+        },
+        {
+          "from": "recusado",
+          "to": "paga",
+          "label": "tenta de novo"
+        },
+        {
+          "from": "paga",
+          "to": "email",
+          "label": "aprovado"
+        },
+        {
+          "from": "email",
+          "to": "fim"
+        }
+      ],
+      "recommendations": {
+        "steps": [
+          {
+            "id": "resumo",
+            "label": "Mostra o resumo antes de pagar",
+            "type": "ui",
+            "summary": "Itens, frete e total, com Editar.",
+            "why": "Hoje o cliente vai ao pagamento sem ver o total com frete.",
+            "priority": "alta",
+            "effort": "baixo"
+          }
+        ],
+        "edges": [
+          {
+            "from": "grava",
+            "to": "resumo"
+          },
+          {
+            "from": "resumo",
+            "to": "paga"
+          }
+        ],
+        "remove_edges": [
+          {
+            "from": "grava",
+            "to": "paga"
+          }
+        ],
+        "changes": [
+          {
+            "step": "recusado",
+            "label": "Dizer o motivo da recusa",
+            "summary": "\"Saldo insuficiente\" ou \"cartão vencido\" quando o provedor informar.",
+            "why": "A mensagem genérica faz o cliente desistir.",
+            "priority": "media",
+            "effort": "baixo"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cancelar-pedido",
+      "label": "Cancelar pedido",
+      "areas": [
+        "orders"
+      ],
+      "description": "Cliente cancela um pedido pago antes do envio.",
+      "steps": [
+        {
+          "id": "abre",
+          "label": "Abre \"Meus pedidos\"",
+          "type": "user",
+          "summary": "Lista com status de cada pedido."
+        },
+        {
+          "id": "clica",
+          "label": "Clica em Cancelar",
+          "type": "user",
+          "summary": "Só aparece em pedidos que ainda não saíram."
+        },
+        {
+          "id": "confirma",
+          "label": "Modal \"Cancelar pedido?\"",
+          "type": "ui",
+          "summary": "Mostra o valor que será estornado."
+        },
+        {
+          "id": "escolha",
+          "label": "Confirma?",
+          "type": "decision",
+          "summary": "Cancelar pedido ou Voltar."
+        },
+        {
+          "id": "enviado",
+          "label": "Já foi enviado?",
+          "type": "decision",
+          "summary": "A API relê o status no banco: outra aba ou o estoque podem ter mudado.",
+          "node": "db",
+          "flow": "cancel-order",
+          "flow_step": "action"
+        },
+        {
+          "id": "tarde",
+          "label": "Toast \"Pedido já enviado\"",
+          "type": "ui",
+          "summary": "Oferece abrir uma devolução."
+        },
+        {
+          "id": "estorna",
+          "label": "Pede o estorno",
+          "type": "external",
+          "summary": "Reembolso total no provedor de pagamento.",
+          "node": "payments",
+          "flow": "cancel-order",
+          "flow_step": "action"
+        },
+        {
+          "id": "webhook",
+          "label": "Webhook confirma o estorno",
+          "type": "system",
+          "summary": "Marca o pedido como cancelado.",
+          "node": "api",
+          "flow": "stripe-webhook",
+          "flow_step": "repo"
+        },
+        {
+          "id": "email",
+          "label": "E-mail de cancelamento",
+          "type": "system",
+          "summary": "Pela fila, no worker.",
+          "node": "email"
+        },
+        {
+          "id": "fim",
+          "label": "Pedido \"Cancelado\"",
+          "type": "end",
+          "summary": "O estorno aparece na fatura em até 7 dias."
+        },
+        {
+          "id": "voltou",
+          "label": "Continua na lista",
+          "type": "end",
+          "summary": "Nada muda."
+        }
+      ],
+      "edges": [
+        {
+          "from": "abre",
+          "to": "clica"
+        },
+        {
+          "from": "clica",
+          "to": "confirma"
+        },
+        {
+          "from": "confirma",
+          "to": "escolha"
+        },
+        {
+          "from": "escolha",
+          "to": "enviado",
+          "label": "Cancelar"
+        },
+        {
+          "from": "escolha",
+          "to": "voltou",
+          "label": "Voltar"
+        },
+        {
+          "from": "enviado",
+          "to": "tarde",
+          "label": "sim"
+        },
+        {
+          "from": "enviado",
+          "to": "estorna",
+          "label": "não"
+        },
+        {
+          "from": "estorna",
+          "to": "webhook"
+        },
+        {
+          "from": "webhook",
+          "to": "email"
+        },
+        {
+          "from": "email",
+          "to": "fim"
+        }
+      ],
+      "recommendations": {
+        "steps": [
+          {
+            "id": "motivo",
+            "label": "Pergunta o motivo",
+            "type": "ui",
+            "summary": "Lista curta e opcional: prazo, preço, comprei errado.",
+            "why": "Sem o motivo não dá para saber por que os pedidos são cancelados.",
+            "priority": "baixa",
+            "effort": "baixo"
+          }
+        ],
+        "edges": [
+          {
+            "from": "escolha",
+            "to": "motivo",
+            "label": "Cancelar"
+          },
+          {
+            "from": "motivo",
+            "to": "enviado"
+          }
+        ],
+        "remove_edges": [
+          {
+            "from": "escolha",
+            "to": "enviado"
+          }
+        ],
+        "changes": [
+          {
+            "step": "fim",
+            "label": "Mostrar o status do estorno",
+            "summary": "\"Estorno solicitado em 12/03\" com o prazo, até o provedor confirmar.",
+            "why": "O cliente não sabe se o dinheiro vai voltar e abre chamado.",
+            "priority": "media",
+            "effort": "baixo"
+          }
+        ]
+      }
+    },
+    {
+      "id": "recuperar-senha",
+      "label": "Recuperar senha",
+      "areas": [
+        "checkout"
+      ],
+      "description": "Cliente esqueceu a senha no meio da compra.",
+      "steps": [
+        {
+          "id": "esqueci",
+          "label": "Clica em \"Esqueci a senha\"",
+          "type": "user",
+          "summary": "Na tela de login do checkout."
+        },
+        {
+          "id": "email",
+          "label": "Digita o e-mail",
+          "type": "ui",
+          "summary": "Um campo e o botão Enviar link."
+        },
+        {
+          "id": "pede",
+          "label": "Pede o link ao provedor de auth",
+          "type": "system",
+          "summary": "A resposta é a mesma exista o e-mail ou não.",
+          "node": "auth"
+        },
+        {
+          "id": "aviso",
+          "label": "\"Se o e-mail existir, enviamos um link\"",
+          "type": "ui",
+          "summary": "Não revela se a conta existe."
+        },
+        {
+          "id": "abre",
+          "label": "Abre o link do e-mail",
+          "type": "user",
+          "summary": "Válido por 1 hora, uso único."
+        },
+        {
+          "id": "valido",
+          "label": "Link válido?",
+          "type": "decision",
+          "summary": "O provedor confere o token.",
+          "node": "auth"
+        },
+        {
+          "id": "vencido",
+          "label": "\"Link vencido\"",
+          "type": "ui",
+          "summary": "Com botão para pedir outro."
+        },
+        {
+          "id": "nova",
+          "label": "Define a nova senha",
+          "type": "user",
+          "summary": "Mínimo de 8 caracteres."
+        },
+        {
+          "id": "fim",
+          "label": "Volta ao carrinho logado",
+          "type": "end",
+          "summary": "O carrinho foi mantido."
+        }
+      ],
+      "edges": [
+        {
+          "from": "esqueci",
+          "to": "email"
+        },
+        {
+          "from": "email",
+          "to": "pede"
+        },
+        {
+          "from": "pede",
+          "to": "aviso"
+        },
+        {
+          "from": "aviso",
+          "to": "abre"
+        },
+        {
+          "from": "abre",
+          "to": "valido"
+        },
+        {
+          "from": "valido",
+          "to": "vencido",
+          "label": "não"
+        },
+        {
+          "from": "vencido",
+          "to": "email",
+          "label": "pedir outro"
+        },
+        {
+          "from": "valido",
+          "to": "nova",
+          "label": "sim"
+        },
+        {
+          "from": "nova",
+          "to": "fim"
+        }
+      ],
+      "recommendations": {
+        "steps": [],
+        "edges": [],
+        "changes": [
+          {
+            "step": "nova",
+            "label": "Encerrar as outras sessões",
+            "summary": "Trocar a senha desloga os outros aparelhos e avisa por e-mail.",
+            "why": "Quem recupera a senha pode estar fugindo de um acesso indevido.",
+            "priority": "alta",
+            "effort": "baixo"
+          }
+        ]
+      }
+    },
+    {
+      "id": "reembolso-admin",
+      "label": "Reembolso pelo painel",
+      "areas": [
+        "admin"
+      ],
+      "description": "Atendente devolve parte do valor de um pedido pelo painel administrativo.",
+      "steps": [
+        {
+          "id": "busca",
+          "label": "Busca o pedido",
+          "type": "user",
+          "summary": "Por número, e-mail ou nome."
+        },
+        {
+          "id": "abre",
+          "label": "Abre o pedido",
+          "type": "ui",
+          "summary": "Itens, pagamentos e histórico."
+        },
+        {
+          "id": "valor",
+          "label": "Informa o valor e o motivo",
+          "type": "user",
+          "summary": "Até o total ainda não reembolsado.",
+          "flow": "admin-refund",
+          "flow_step": "validate"
+        },
+        {
+          "id": "limite",
+          "label": "Acima do limite do atendente?",
+          "type": "decision",
+          "summary": "Atendente devolve até R$ 200; acima disso precisa de um gestor.",
+          "flow": "admin-refund",
+          "flow_step": "action"
+        },
+        {
+          "id": "aprova",
+          "label": "Gestor aprova",
+          "type": "user",
+          "summary": "Recebe o pedido de aprovação no painel."
+        },
+        {
+          "id": "negado",
+          "label": "Gestor recusa",
+          "type": "end",
+          "summary": "O atendente vê o motivo."
+        },
+        {
+          "id": "estorna",
+          "label": "Estorno parcial no provedor",
+          "type": "external",
+          "summary": "Com chave de idempotência por pedido e valor.",
+          "node": "payments",
+          "flow": "admin-refund",
+          "flow_step": "action"
+        },
+        {
+          "id": "falha",
+          "label": "Provedor recusou",
+          "type": "ui",
+          "summary": "Mostra o erro do provedor; nada é gravado."
+        },
+        {
+          "id": "grava",
+          "label": "Grava o reembolso",
+          "type": "system",
+          "summary": "Linha de reembolso e entrada no histórico do pedido.",
+          "node": "db",
+          "flow": "admin-refund",
+          "flow_step": "repo"
+        },
+        {
+          "id": "fim",
+          "label": "Cliente recebe o e-mail",
+          "type": "end",
+          "summary": "Com o valor devolvido.",
+          "node": "email"
+        }
+      ],
+      "edges": [
+        {
+          "from": "busca",
+          "to": "abre"
+        },
+        {
+          "from": "abre",
+          "to": "valor"
+        },
+        {
+          "from": "valor",
+          "to": "limite"
+        },
+        {
+          "from": "limite",
+          "to": "aprova",
+          "label": "sim"
+        },
+        {
+          "from": "limite",
+          "to": "estorna",
+          "label": "não"
+        },
+        {
+          "from": "aprova",
+          "to": "estorna",
+          "label": "aprovou"
+        },
+        {
+          "from": "aprova",
+          "to": "negado",
+          "label": "recusou"
+        },
+        {
+          "from": "estorna",
+          "to": "falha",
+          "label": "erro"
+        },
+        {
+          "from": "estorna",
+          "to": "grava",
+          "label": "ok"
+        },
+        {
+          "from": "grava",
+          "to": "fim"
+        }
+      ],
+      "recommendations": {
+        "steps": [
+          {
+            "id": "log",
+            "label": "Registra quem fez o reembolso",
+            "type": "system",
+            "summary": "Log de auditoria com atendente, gestor, valor e motivo, só de leitura.",
+            "why": "Dinheiro saindo sem trilha de quem autorizou é risco de fraude interna.",
+            "priority": "alta",
+            "effort": "baixo",
+            "node": "db"
+          }
+        ],
+        "edges": [
+          {
+            "from": "grava",
+            "to": "log"
+          },
+          {
+            "from": "log",
+            "to": "fim"
+          }
+        ],
+        "remove_edges": [
+          {
+            "from": "grava",
+            "to": "fim"
+          }
+        ],
+        "changes": []
+      }
+    }
+  ],
+  "journey_skip": {
+    "landing": "Página de marketing, sem ação."
+  }
 }

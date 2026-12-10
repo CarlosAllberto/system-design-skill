@@ -1,12 +1,12 @@
 ---
 name: system-design
-argument-hint: "[init | run | update | status | flow <rota> | propose <mudança> | approve | apply | check | cves | help]"
-description: Plans and maintains the project's system design as a live map (n8n-style nodes and connections, limits, architecture recommendations and dependency CVEs) on a local page, plus code flows that trace every route through its files (route, middleware, validation, controller, action, repository) with each file's code, a summary and optional code recommendations. Use it to map an existing system and to design the backend of a new app from scratch. Use it when the user asks for system design, an architecture map, a connection diagram, a code flow or request flow of a route (e.g. api/users), capacity limits, scaling or dependency vulnerabilities, when planning the backend of a new app, and before any task that changes the flow (new service, database, queue, cache, external API, authentication, deploy) to propose it and get approval on the map before implementing. Also use it when invoked as /system-design with a subcommand (init, run, update, status, flow, propose, approve, apply, check, cves, help).
+argument-hint: "[init | run | update | status | flow <rota> | propose <mudança> | approve | apply | check | cves | demo | help]"
+description: Plans and maintains the project's system design as a live map (n8n-style nodes and connections, limits, architecture recommendations and dependency CVEs) on a local page, plus user journeys (step by step: user action, screen, system, with branches for errors) linked to the code flows, and code flows that trace each important route through its files (route, middleware, validation, controller, action, repository) with each file's code, a summary and optional code recommendations. Use it to map an existing system and to design the backend of a new app from scratch. Use it when the user asks for system design, an architecture map, a connection diagram, a code flow or request flow of a route (e.g. api/users), a user journey or step flow (e.g. delete client > confirm > delete in the database > redirect), capacity limits, scaling or dependency vulnerabilities, when planning the backend of a new app, and before any task that changes the flow (new service, database, queue, cache, external API, authentication, deploy) to propose it and get approval on the map before implementing. Also use it when invoked as /system-design with a subcommand (init, run, update, status, flow, propose, approve, apply, check, cves, demo, help).
 ---
 
 # System Design
 
-Mantém a arquitetura do projeto em `.system-design/` como fonte da verdade, com uma página visual e um resumo curto para as próximas sessões de IA. São duas camadas: o **mapa de infraestrutura** (banco, CDN, VPS, filas, APIs externas) e os **fluxos de código** (para cada rota importante, o caminho rota -> middlewares -> validação -> controller -> action -> repositório, com o código e um resumo de cada arquivo). As duas têm uma visão com recomendações.
+Mantém a arquitetura do projeto em `.system-design/` como fonte da verdade, com uma página visual e um resumo curto para as próximas sessões de IA. São três camadas: o **mapa de infraestrutura** (banco, CDN, VPS, filas, APIs externas), as **jornadas** (o que acontece do ponto de vista de quem usa, etapa por etapa: excluir cliente > digitar a confirmação > excluir no banco > redirecionar, com os caminhos de erro e cancelamento) e os **fluxos de código** (para cada rota importante, o caminho rota -> middlewares -> validação -> controller -> action -> repositório, com o código e um resumo de cada arquivo). Cada etapa de jornada aponta para o componente e o fluxo de código que a executam. As três têm uma visão com recomendações.
 
 ## Arquivos no projeto
 
@@ -34,11 +34,11 @@ Como tratar o argumento:
 3. Se a primeira palavra não for um comando, trate o texto inteiro como um pedido em linguagem natural e escolha o modo certo, como se a skill tivesse sido chamada sem comando.
 4. Rode os scripts você mesmo e mostre ao usuário só o resultado, em poucas linhas e no idioma dele. Não peça para ele rodar comando nenhum.
 
-Os scripts: `<skill>/scripts/sd.py` é o `sd.py` da mesma pasta deste SKILL.md, e `sd.py` sozinho é a cópia do projeto, `.system-design/sd.py`, rodada a partir da raiz do projeto. Use `python3` (no Windows, `python` se `python3` não existir). Todo comando, menos `init`, `new` e `help`, precisa de `.system-design/`: se a pasta não existir, diga que o projeto ainda não foi mapeado e ofereça `/system-design init`.
+Os scripts: `<skill>/scripts/sd.py` é o `sd.py` da mesma pasta deste SKILL.md, e `sd.py` sozinho é a cópia do projeto, `.system-design/sd.py`, rodada a partir da raiz do projeto. Use `python3` (no Windows, `python` se `python3` não existir). Todo comando, menos `init`, `new`, `demo` e `help`, precisa de `.system-design/`: se a pasta não existir, diga que o projeto ainda não foi mapeado e ofereça `/system-design init`.
 
 | Comando | Apelidos | O que fazer |
 |---|---|---|
-| `init` | `map`, `mapear` | Mapeia o projeto, incluindo o fluxo de código de todas as rotas e jobs. Se `.system-design/` já existe, faça o `update`. Se o projeto não tem backend, siga o Modo 2; senão, o Modo 1 inteiro (com a rodada de perguntas da regra de ouro). |
+| `init` | `map`, `mapear` | Mapeia o projeto, incluindo as jornadas e o fluxo de código de todas as rotas e jobs. Se `.system-design/` já existe, faça o `update`. Se o projeto não tem backend, siga o Modo 2; senão, o Modo 1 inteiro (com a rodada de perguntas da regra de ouro). |
 | `new [ideia]` | `design`, `novo` | Desenha o backend de um app novo (Modo 2). A ideia, se vier, é o ponto de partida das perguntas de `references/greenfield.md`. |
 | `run` | `open`, `serve`, `abrir` | Abre a página ao vivo: rode `sd.py build` e depois `sd.py serve --open` em segundo plano, e passe o endereço (padrão `http://localhost:4747`). Se a porta estiver ocupada por uma página já aberta, só passe o endereço. |
 | `update` | `sync`, `atualizar` | Ressincroniza o mapa com o código e com a versão instalada da skill (Modo 5 inteiro), incluindo os fluxos de rotas novas. |
@@ -53,6 +53,7 @@ Os scripts: `<skill>/scripts/sd.py` é o `sd.py` da mesma pasta deste SKILL.md, 
 | `cves` | `vulns` | Rode `sd.py cves` e depois `sd.py build`. Resuma as críticas e altas. |
 | `build` | `gerar` | Rode `sd.py build` e relate erros de validação, se houver. |
 | `version` | `versao`, `versão` | Rode `sd.py version` e diga se a skill instalada é mais nova. |
+| `demo` | `exemplo` | Abre a página com o mapa de exemplo (dados fictícios) numa pasta temporária, sem mexer no projeto: rode `<skill>/scripts/sd.py demo --open` em segundo plano e passe o endereço. Se a porta 4747 estiver ocupada, use `--port 4800`. |
 | `help` | `ajuda`, `?` | Mostre esta tabela de comandos de forma resumida (comando e uma linha do que faz), sem rodar nada. |
 
 Os comandos que mudam a infraestrutura continuam seguindo as regras dos modos: `init` e `new` fazem as perguntas antes de criar, e `propose` para e espera a aprovação.
@@ -76,6 +77,7 @@ Se o usuário não souber uma resposta, registre `desconhecido` com `severity: i
    - **nodes** e **edges** reais (o que existe hoje). Preencha `logo` com o slug do Simple Icons (ex.: `supabase`, `nextdotjs`, `stripe`) quando o componente for de uma marca conhecida. Aceita só slug ou URL `https`.
    - **limits**: use `references/limits-checklist.md`. Cada limite pertence a um nó e tem `scope`: `hosting` (limite da hospedagem: RAM, CPU, disco, banda) ou `service`/`app` (limite do serviço ou do código: conexões do banco, rate limit de API de terceiro, MAUs do auth, tamanho de payload).
    - **recommendations**: pense como um sistema bancário grande, usando `references/recommendations-catalog.md`. Recomende só o que resolve um limite ou risco real deste projeto e preencha `why`, `priority`, `effort` e `resolves`.
+   - **journeys**: mapeie uma jornada por área do app (pastas de features ou rotas, não só o que aparece na infraestrutura) seguindo `references/journeys.md`; marque cada uma com `areas` e explique em `journey_skip` as áreas sem jornada. O `sd.py check` lista as áreas que ficaram sem jornada. Cada etapa leva `type` (`user`, `ui`, `system`, `external`, `decision`, `end`), `summary` e, quando houver, `node` e `flow`/`flow_step` (o fluxo de código que a executa). Use `edges` com `label` para ramificar (confirmação errada, cancelou, falhou). Em `recommendations`, etapas que faltam e etapas a mudar, sem código.
    - **flows**: mapeie os fluxos de código de **todas** as rotas e jobs do projeto (um fluxo por rota e método), seguindo `references/code-flows.md`: primeiro o inventário completo dos pontos de entrada, depois o rastreio de cada um. Cada passo leva `file`, `lines`, `symbol`, `summary` e, quando usa um componente da infraestrutura, `node`. Não copie o código para o JSON: o `sd.py` lê o trecho do arquivo. Em `recommendations` de cada fluxo, registre passos novos (`steps`) e mudanças em passos existentes (`changes`) com o código sugerido.
 5. Rode `python3 .system-design/sd.py cves` (varredura das dependências no OSV) e `python3 .system-design/sd.py build`.
 6. Rode `python3 .system-design/sd.py serve --open` em segundo plano. Resuma em 3 ou 4 linhas os principais limites, as CVEs críticas, quantas rotas foram mapeadas (e quais ficaram de fora, se alguma) e as 3 recomendações de maior prioridade (de infraestrutura ou de código).
@@ -123,6 +125,13 @@ Use quando o usuário disser que o código mudou fora do agente, pedir para rele
 6. Se o `check` disser que as dependências mudaram, rode `sd.py cves`.
 7. Rode `build` e diga ao usuário em 2 ou 3 linhas o que mudou.
 
+## Jornadas
+
+- Use quando o usuário pedir o passo a passo de uma funcionalidade ("o que acontece quando o usuário exclui um cliente", "mapeia a jornada de assinatura") ou ao mapear o projeto (Modo 1). Guia em `references/journeys.md`.
+- Cada jornada vira um grafo na aba **Jornadas**: um seletor escolhe a jornada, cada etapa é um nó com o ícone de quem age, e clicar na etapa abre o resumo e os links para o componente da infraestrutura e para o passo do fluxo de código. No fluxo de código, o painel do passo mostra em quais jornadas ele aparece.
+- O `check` lista as áreas do app sem jornada ("área sem jornada"); cubra com uma jornada (`areas`) ou registre o motivo em `journey_skip`.
+- Mudança de jornada (nova confirmação, aviso, redirecionamento, caminho de erro) não exige proposta: atualize `journeys` no `map.json` e rode `build`.
+
 ## Fluxos de código
 
 - Use quando o usuário pedir o fluxo de uma rota ("como funciona o POST /api/orders", "mapeia o fluxo de api/users") ou ao mapear o projeto (Modo 1). Guia em `references/code-flows.md`.
@@ -141,7 +150,7 @@ Use quando o usuário disser que o código mudou fora do agente, pedir para rele
 
 ## A página
 
-- Abas no topo: Atualização (só durante uma proposta), Infraestrutura e Fluxo de código (quando há `flows`). Nas duas últimas, o botão **Com recomendações** no canto inferior direito do mapa liga e desliga a visão com recomendações.
+- Abas no topo: Atualização (só durante uma proposta), Infraestrutura, Fluxo de código (quando há `flows`) e Jornadas (quando há `journeys`). Nas três últimas, o botão **Com recomendações** no canto inferior direito do mapa liga e desliga a visão com recomendações; ele é um só e continua ligado ao trocar de aba, de fluxo ou de jornada.
 - Mapa no estilo n8n, com a largura toda da tela. Abaixo dele ficam as listas de limitações, recomendações e CVEs (na aba de código: arquivos, recomendações e CVEs do fluxo), no estilo do Linear, em preto e branco. Cores só em avisos e identificadores.
 - Clicar numa limitação destaca o nó afetado no mapa com o estilo de alerta. Sem clique, nenhum nó fica marcado.
 - Logos reais vêm do Simple Icons pelo campo `logo`. Sem esse campo, a página tenta adivinhar pelo nome e pela tecnologia e, se não achar, usa o ícone do tipo. Com `project.logos: false` no `map.json`, a página não pede logo nenhum e usa só os ícones dos tipos.

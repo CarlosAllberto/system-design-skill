@@ -29,6 +29,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 import subprocess
 import sys
 import threading
@@ -40,7 +41,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.2.0"
+VERSION = "1.5.0"
 HERE = Path(__file__).resolve().parent
 DIRNAME = ".system-design"
 STATES = ("waiting", "in_progress", "done", "blocked")
@@ -64,6 +65,8 @@ LOGO_HOST = "https://cdn.simpleicons.org/"
 STEP_TYPES = ("route", "middleware", "validator", "controller", "action", "service", "repository", "model",
               "database", "external", "queue", "job", "response", "util", "config", "test")
 LINES_RE = re.compile(r"^\d+(?:-\d+)?$")
+# Etapas de uma jornada: quem age em cada passo.
+JOURNEY_TYPES = ("user", "ui", "system", "external", "decision", "end")
 # Arquivos que nunca são lidos para mostrar código (segredos e chaves).
 SECRET_FILE_RE = re.compile(r"(^|/)(\.env[^/]*|[^/]*\.(pem|key|p12|pfx|jks|keystore)|id_(rsa|dsa|ecdsa|ed25519)[^/]*"
                             r"|[^/]*credentials[^/]*|[^/]*secrets?[^/]*\.(json|ya?ml|toml))$", re.I)
@@ -134,6 +137,9 @@ def norm_map(m):
     m.setdefault("flows", [])
     for f in m["flows"]:
         norm_flow(f)
+    m.setdefault("journeys", [])
+    for j in m["journeys"]:
+        norm_flow(j)
     return m
 
 
@@ -232,6 +238,10 @@ def validate_map(m):
         for r in n.get("improves", []):
             if r not in ids:
                 warns.append(f"recomendação {nid}: improves '{r}' não é um nó existente")
+    linked = {e.get(k) for e in rec["edges"] for k in ("from", "to")}
+    for n in rec["nodes"]:
+        if n.get("id") not in linked and not n.get("improves"):
+            warns.append(f"recomendação {n.get('id')}: sem conexão em recommendations.edges nem improves; fica solta no mapa")
     allids = ids | rids
     for e in rec["edges"]:
         for k in ("from", "to"):
@@ -242,6 +252,7 @@ def validate_map(m):
         if (e.get("from"), e.get("to")) not in have:
             warns.append(f"remove_edges {e.get('from')}->{e.get('to')} não existe no mapa atual")
     validate_flows(m["flows"], allids, errs, warns)
+    validate_journeys(m["journeys"], allids, m["flows"], errs, warns)
     return errs, warns
 
 
@@ -315,6 +326,73 @@ def validate_flows(flows, node_ids, errs, warns):
         for c in r["changes"]:
             if c.get("step") not in base:
                 errs.append(f"{tag}: changes aponta para o passo '{c.get('step')}', que não existe")
+            if not c.get("why"):
+                warns.append(f"{tag}: change de {c.get('step')} sem why")
+
+
+def validate_journeys(journeys, node_ids, flows, errs, warns):
+    fsteps = {f.get("id"): {s.get("id") for s in f.get("steps", [])} for f in flows}
+    jids = set()
+    for j in journeys:
+        norm_flow(j)
+        jid = j.get("id", "")
+        tag = f"jornada {jid}"
+        if not ID_RE.match(jid):
+            errs.append(f"id de jornada inválido: '{jid}' (use a-z, 0-9, - e _)")
+        if jid in jids:
+            errs.append(f"id de jornada duplicado: {jid}")
+        jids.add(jid)
+        if not j.get("label"):
+            errs.append(f"{tag}: label é obrigatório")
+        if not j["steps"]:
+            warns.append(f"{tag}: sem etapas")
+        areas = j.get("areas", [])
+        if not isinstance(areas, list) or not all(isinstance(a, str) and a for a in areas):
+            errs.append(f"{tag}: areas deve ser uma lista de nomes de área")
+        sids = set()
+
+        def check_step(s):
+            sid = s.get("id", "")
+            if not ID_RE.match(sid):
+                errs.append(f"{tag}: id de etapa inválido: '{sid}'")
+            if sid in sids:
+                errs.append(f"{tag}: id de etapa duplicado: {sid}")
+            sids.add(sid)
+            if not s.get("label"):
+                errs.append(f"{tag}: etapa {sid} sem label")
+            if s.get("type") and s["type"] not in JOURNEY_TYPES:
+                warns.append(f"{tag}: etapa {sid} com type '{s['type']}' desconhecido (use {', '.join(JOURNEY_TYPES)})")
+            if s.get("node") and s["node"] not in node_ids:
+                warns.append(f"{tag}: etapa {sid}: node '{s['node']}' não é um nó do mapa")
+            if s.get("flow"):
+                if s["flow"] not in fsteps:
+                    warns.append(f"{tag}: etapa {sid}: flow '{s['flow']}' não é um fluxo de código do mapa")
+                elif s.get("flow_step") and s["flow_step"] not in fsteps[s["flow"]]:
+                    warns.append(f"{tag}: etapa {sid}: flow_step '{s['flow_step']}' não existe no fluxo {s['flow']}")
+
+        for s in j["steps"]:
+            check_step(s)
+        base = set(sids)
+        for e in j.get("edges") or []:
+            for k in ("from", "to"):
+                if e.get(k) not in base:
+                    errs.append(f"{tag}: conexão {e.get('from')}->{e.get('to')}: etapa '{e.get(k)}' não existe")
+        r = j["recommendations"]
+        for s in r["steps"]:
+            check_step(s)
+            if not s.get("why"):
+                warns.append(f"{tag}: etapa recomendada {s.get('id')} sem why")
+        for e in r["edges"]:
+            for k in ("from", "to"):
+                if e.get(k) not in sids:
+                    errs.append(f"{tag}: conexão recomendada {e.get('from')}->{e.get('to')}: etapa '{e.get(k)}' não existe")
+        have = {(e["from"], e["to"]) for e in flow_edges(j)}
+        for e in r["remove_edges"]:
+            if (e.get("from"), e.get("to")) not in have:
+                warns.append(f"{tag}: remove_edges {e.get('from')}->{e.get('to')} não existe na jornada")
+        for c in r["changes"]:
+            if c.get("step") not in base:
+                errs.append(f"{tag}: changes aponta para a etapa '{c.get('step')}', que não existe")
             if not c.get("why"):
                 warns.append(f"{tag}: change de {c.get('step')} sem why")
 
@@ -437,6 +515,7 @@ def build_ai_map(m, p=None, cves=None):
     a("- Depois da aprovação, rode `sd.py set <id> in_progress` ao começar cada parte e `sd.py set <id> done` ao terminar. Com tudo concluído, rode `sd.py finalize`.")
     a("- Mudança dentro de um único componente, sem alterar conexões nem limites, não precisa de proposta.")
     a("- Se a tarefa mexer em arquivos de um fluxo de código listado abaixo (nova rota, middleware, action, service ou mudança de ordem), atualize o fluxo em `flows` no map.json e rode `sd.py build` ao terminar.")
+    a("- Se a tarefa mudar uma jornada listada abaixo (etapa nova, confirmação, aviso, redirecionamento ou o caminho de erro), atualize a jornada em `journeys` no map.json e rode `sd.py build` ao terminar.")
     a("- Antes de tarefa de backend, rode `python3 .system-design/sd.py check` para ver se o mapa está em dia com o código. Depois de editar arquivos de um fluxo mapeado, rode `python3 .system-design/sd.py check --fix`.")
     a("")
     a(f"## Projeto: {pr.get('name', '')}")
@@ -497,6 +576,25 @@ def build_ai_map(m, p=None, cves=None):
         r = f["recommendations"]
         for s in r["steps"]:
             a(f"- recomendação [{s.get('priority', 'media')}] novo passo {s['id']} ({s.get('type', 'util')}{', ' + s['file'] if s.get('file') else ''}): {s.get('why', s.get('label', ''))}")
+        for c in r["changes"]:
+            a(f"- recomendação [{c.get('priority', 'media')}] alterar {c['step']}: {c.get('label', '')}. {c.get('why', '')}".rstrip())
+    a("")
+    a("## Jornadas")
+    if not m["journeys"]:
+        a("- nenhuma mapeada")
+    for j in m["journeys"]:
+        a("")
+        a(f"### {j.get('label', j['id'])} (id {j['id']})")
+        if j.get("description"):
+            a(j["description"])
+        for i, s in enumerate(j["steps"], 1):
+            refs = ", ".join(x for x in (s.get("node") and f"nó {s['node']}", s.get("flow") and f"fluxo {s['flow']}" + (f"/{s['flow_step']}" if s.get("flow_step") else "")) if x)
+            a(f"{i}. {s['id']} [{s.get('type', 'system')}]: {s.get('label', '')}{'. ' + s['summary'] if s.get('summary') else ''}{' (' + refs + ')' if refs else ''}")
+        if j.get("edges"):
+            a("Ordem: " + "; ".join(f"{e['from']} -> {e['to']}" + (f" ({e['label']})" if e.get("label") else "") for e in j["edges"]))
+        r = j["recommendations"]
+        for s in r["steps"]:
+            a(f"- recomendação [{s.get('priority', 'media')}] nova etapa {s['id']} ({s.get('type', 'system')}): {s.get('label', '')}. {s.get('why', '')}".rstrip())
         for c in r["changes"]:
             a(f"- recomendação [{c.get('priority', 'media')}] alterar {c['step']}: {c.get('label', '')}. {c.get('why', '')}".rstrip())
     a("")
@@ -1225,7 +1323,8 @@ def check_flows(m, root):
             tag = f"fluxo {f.get('id', '')}, passo {s.get('id', '')}: {s['file']}"
             txt, err = read_project_file(root, s["file"])
             if err:
-                out.append((f"{tag}: arquivo não encontrado", s, None))
+                if not s.get("code"):  # com código no JSON é passo planejado ou de exemplo, não divergência
+                    out.append((f"{tag}: arquivo não encontrado", s, None))
                 continue
             lines = str(s.get("lines") or "")
             if not LINES_RE.match(lines):
@@ -1311,6 +1410,43 @@ def unmapped_infra(m, root):
     return out
 
 
+AREA_DIRS = ("src/features", "features", "src/modules", "modules", "app/features", "src/domains")
+
+
+def app_areas(root):
+    """Áreas do app vistas pelo usuário: pastas de features/módulos; sem elas, os segmentos de rota do Next.js."""
+    # shortcut: só convenções de pasta comuns; projetos fora delas usam journey_skip ou ficam sem a checagem
+    for rel in AREA_DIRS:
+        d = root / rel
+        if d.is_dir():
+            return rel, sorted(p.name for p in d.iterdir() if p.is_dir() and not p.name.startswith((".", "_")))
+    for rel in ("src/app", "app"):
+        d = root / rel
+        if not (d / "layout.tsx").exists() and not (d / "layout.jsx").exists() and not (d / "layout.js").exists():
+            continue
+        segs, stack = set(), [d]
+        while stack:  # desce em [param] e (grupo); para no primeiro segmento estático
+            for p in sorted(x for x in stack.pop().iterdir() if x.is_dir()):
+                if p.name.startswith(("[", "(")):
+                    stack.append(p)
+                elif p.name not in ("api",) and not p.name.startswith(("_", ".", "@")):
+                    segs.add(p.name)
+        return rel, sorted(segs)
+    return None, []
+
+
+def uncovered_areas(m, root):
+    where, areas = app_areas(root)
+    if not areas:
+        return []
+    covered = {a.lower() for j in m.get("journeys", []) for a in (j.get("areas") or []) if isinstance(a, str)}
+    covered |= {k.lower() for k in (m.get("journey_skip") or {})}
+    miss = [a for a in areas if a.lower() not in covered]
+    if not miss:
+        return []
+    return [f"área sem jornada ({where}): {', '.join(miss)}; mapeie uma jornada com areas ou explique em journey_skip"]
+
+
 def cmd_check(a):
     d = base_dir()
     P = paths(d)
@@ -1337,6 +1473,7 @@ def cmd_check(a):
         elif cves.get("lock_hash") != lock_hash(root, files):
             issues.append("as dependências mudaram desde a última varredura; rode sd.py cves")
     issues += unmapped_infra(m, root)
+    issues += uncovered_areas(m, root)
     warn = skill_update_warning(d)
     if warn:
         issues.append(warn)
@@ -1431,6 +1568,49 @@ def cmd_serve(a):
         pass
 
 
+def find_examples():
+    """Pasta examples/ da skill: ao lado de scripts/ ou, na cópia do projeto, pela origem gravada no skill.json."""
+    cands = [HERE.parent / "examples"]
+    try:
+        cands.append(Path(json.loads((HERE / "skill.json").read_text(encoding="utf-8"))["source"]).parent.parent / "examples")
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    for c in cands:
+        if (c / "map.example.json").exists():
+            return c
+    die("examples/map.example.json não encontrado; rode o demo com o sd.py da skill (scripts/sd.py)")
+
+
+def cmd_demo(a):
+    ex = find_examples()
+    if a.dir:
+        root = Path(a.dir).resolve()
+        if root.exists() and any(root.iterdir()):
+            die(f"{root} não está vazia; escolha uma pasta nova")
+        root.mkdir(parents=True, exist_ok=True)
+    else:
+        root = Path(tempfile.mkdtemp(prefix="system-design-demo-"))
+    d = root / DIRNAME
+    (d / "history").mkdir(parents=True)
+    # cópia mínima do init, sem AGENTS.md nem .gitignore: a pasta é só para ver a página
+    shutil.copy2(__file__, d / "sd.py")
+    shutil.copy2(find_viewer(), d / "viewer.html")
+    save(paths(d)["skill"], {"version": VERSION, "source": str(Path(__file__).resolve())})
+    shutil.copy2(ex / "map.example.json", d / "map.json")
+    if (ex / "cves.example.json").exists():
+        shutil.copy2(ex / "cves.example.json", d / "cves.json")
+    # pastas de feature para o check de cobertura das jornadas ter o que conferir
+    for area in ("orders", "checkout", "admin", "landing"):
+        (root / "src" / "features" / area).mkdir(parents=True)
+    do_build(d, quiet=True)
+    print(f"ok: demonstração em {root} (dados fictícios da Loja Exemplo)")
+    print(f"para rodar o check: cd {root} && python3 .system-design/sd.py check")
+    if a.no_serve:
+        return
+    os.environ["SD_DIR"] = str(d)
+    cmd_serve(a)
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -1474,6 +1654,12 @@ def main():
     s.add_argument("--fix", action="store_true", help="corrige as linhas dos passos que mudaram de lugar")
     s.set_defaults(fn=cmd_check)
     sub.add_parser("version").set_defaults(fn=cmd_version)
+    s = sub.add_parser("demo", help="abre a página com o mapa de exemplo numa pasta temporária")
+    s.add_argument("--dir", help="pasta nova para a demonstração (padrão: pasta temporária)")
+    s.add_argument("--port", type=int, default=4747)
+    s.add_argument("--open", action="store_true")
+    s.add_argument("--no-serve", action="store_true", help="só prepara a pasta e gera a página")
+    s.set_defaults(fn=cmd_demo)
     a = ap.parse_args()
     a.fn(a)
 
