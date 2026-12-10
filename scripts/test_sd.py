@@ -131,5 +131,16 @@ class SdTest(unittest.TestCase):
         self.assertTrue(run(self.root, "version").stdout.startswith("system-design "))
 
 
+class SkillTest(unittest.TestCase):
+    def test_frontmatter_values_are_valid_yaml(self):
+        # an unquoted ": " or " #" breaks the YAML and `npx skills add` finds no skill
+        head = (SD.parent.parent / "SKILL.md").read_text(encoding="utf-8").split("---")[1]
+        for line in head.strip().splitlines():
+            value = line.split(": ", 1)[1]
+            if not value.startswith('"'):
+                self.assertNotIn(": ", value)
+                self.assertNotIn(" #", value)
+
+
 if __name__ == "__main__":
     unittest.main()
