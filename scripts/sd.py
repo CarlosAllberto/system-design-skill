@@ -29,6 +29,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 import subprocess
 import sys
 import threading
@@ -40,7 +41,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 HERE = Path(__file__).resolve().parent
 DIRNAME = ".system-design"
 STATES = ("waiting", "in_progress", "done", "blocked")
@@ -1322,7 +1323,8 @@ def check_flows(m, root):
             tag = f"fluxo {f.get('id', '')}, passo {s.get('id', '')}: {s['file']}"
             txt, err = read_project_file(root, s["file"])
             if err:
-                out.append((f"{tag}: arquivo não encontrado", s, None))
+                if not s.get("code"):  # com código no JSON é passo planejado ou de exemplo, não divergência
+                    out.append((f"{tag}: arquivo não encontrado", s, None))
                 continue
             lines = str(s.get("lines") or "")
             if not LINES_RE.match(lines):
@@ -1566,6 +1568,49 @@ def cmd_serve(a):
         pass
 
 
+def find_examples():
+    """Pasta examples/ da skill: ao lado de scripts/ ou, na cópia do projeto, pela origem gravada no skill.json."""
+    cands = [HERE.parent / "examples"]
+    try:
+        cands.append(Path(json.loads((HERE / "skill.json").read_text(encoding="utf-8"))["source"]).parent.parent / "examples")
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    for c in cands:
+        if (c / "map.example.json").exists():
+            return c
+    die("examples/map.example.json não encontrado; rode o demo com o sd.py da skill (scripts/sd.py)")
+
+
+def cmd_demo(a):
+    ex = find_examples()
+    if a.dir:
+        root = Path(a.dir).resolve()
+        if root.exists() and any(root.iterdir()):
+            die(f"{root} não está vazia; escolha uma pasta nova")
+        root.mkdir(parents=True, exist_ok=True)
+    else:
+        root = Path(tempfile.mkdtemp(prefix="system-design-demo-"))
+    d = root / DIRNAME
+    (d / "history").mkdir(parents=True)
+    # cópia mínima do init, sem AGENTS.md nem .gitignore: a pasta é só para ver a página
+    shutil.copy2(__file__, d / "sd.py")
+    shutil.copy2(find_viewer(), d / "viewer.html")
+    save(paths(d)["skill"], {"version": VERSION, "source": str(Path(__file__).resolve())})
+    shutil.copy2(ex / "map.example.json", d / "map.json")
+    if (ex / "cves.example.json").exists():
+        shutil.copy2(ex / "cves.example.json", d / "cves.json")
+    # pastas de feature para o check de cobertura das jornadas ter o que conferir
+    for area in ("orders", "checkout", "admin", "landing"):
+        (root / "src" / "features" / area).mkdir(parents=True)
+    do_build(d, quiet=True)
+    print(f"ok: demonstração em {root} (dados fictícios da Loja Exemplo)")
+    print(f"para rodar o check: cd {root} && python3 .system-design/sd.py check")
+    if a.no_serve:
+        return
+    os.environ["SD_DIR"] = str(d)
+    cmd_serve(a)
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -1609,6 +1654,12 @@ def main():
     s.add_argument("--fix", action="store_true", help="corrige as linhas dos passos que mudaram de lugar")
     s.set_defaults(fn=cmd_check)
     sub.add_parser("version").set_defaults(fn=cmd_version)
+    s = sub.add_parser("demo", help="abre a página com o mapa de exemplo numa pasta temporária")
+    s.add_argument("--dir", help="pasta nova para a demonstração (padrão: pasta temporária)")
+    s.add_argument("--port", type=int, default=4747)
+    s.add_argument("--open", action="store_true")
+    s.add_argument("--no-serve", action="store_true", help="só prepara a pasta e gera a página")
+    s.set_defaults(fn=cmd_demo)
     a = ap.parse_args()
     a.fn(a)
 

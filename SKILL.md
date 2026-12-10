@@ -20,7 +20,7 @@ Mantém a arquitetura do projeto em `.system-design/` como fonte da verdade, com
 | `.system-design/sd.py` | CLI do ciclo de vida (copiado pelo `init`) |
 | `.system-design/skill.json` | Versão da skill que gerou a cópia e o caminho do `sd.py` dela (gravado pelo `init`) |
 
-Todos os comandos abaixo rodam como `python3 .system-design/sd.py <comando>` a partir da raiz do projeto. No Windows o interpretador pode ser `python` em vez de `python3`. `sd.py version` mostra a versão da cópia do projeto.
+Todos os comandos abaixo rodam como `python3 .system-design/sd.py <comando>` a partir da raiz do projeto. No Windows o interpretador pode ser `python` em vez de `python3`. `sd.py version` mostra a versão da cópia do projeto. Para o usuário ver a página sem mapear nada, `sd.py demo --open` abre o mapa de exemplo numa pasta temporária, sem mexer no projeto.
 
 ## Regra de ouro: perguntar antes de criar
 

@@ -83,6 +83,20 @@ The map covers every area of the app, not only what shows up in the infrastructu
 > [!NOTE]
 > Independent project. The skill uses only the Python 3 standard library.
 
+## Try the demo
+
+See the page with a fictional store (infrastructure, 4 code flows, 4 journeys and CVEs) without mapping a project:
+
+```bash
+git clone https://github.com/CarlosAllberto/system-design-skill
+cd system-design-skill
+python3 scripts/sd.py demo --open
+```
+
+If the skill is already installed, run the same command with the installed copy (in Claude Code, `python3 ~/.claude/skills/system-design/scripts/sd.py demo --open`) or, in a project you already mapped, `python3 .system-design/sd.py demo --open`.
+
+The command copies [`examples/map.example.json`](examples/map.example.json) and [`examples/cves.example.json`](examples/cves.example.json) to a new temporary folder, builds the page and serves it at `http://localhost:4747/` (Ctrl+C stops it). It never touches your projects: no `AGENTS.md` or `.gitignore` is written. Options: `--port 4800` for another port, `--dir demo-sd` to keep the folder somewhere you choose (it must be new or empty) and `--no-serve` to only build. The folder also has `src/features/` folders, so `sd.py check` inside it shows the journey coverage check.
+
 ## Install
 
 ```bash
@@ -130,7 +144,7 @@ python3 .system-design/sd.py check
 python3 .system-design/sd.py version
 ```
 
-An example to try is in [`examples/map.example.json`](examples/map.example.json). To see the vulnerabilities tab, also copy [`examples/cves.example.json`](examples/cves.example.json) to `.system-design/cves.json` (the data is fictional) and run `build`.
+To open the example map, run `sd.py demo` (see [Try the demo](#try-the-demo)).
 
 ## What init changes in your project
 
@@ -163,7 +177,7 @@ No content from `map.json` (project names, limits, descriptions) is sent to thir
 ```
 system-design-skill/
 ├── SKILL.md          Instructions for the agent
-├── scripts/sd.py     Lifecycle CLI (propose, approve, set, finalize, cves, check, serve)
+├── scripts/sd.py     Lifecycle CLI (propose, approve, set, finalize, cves, check, serve, demo)
 ├── assets/viewer.html Map page
 ├── docs/screenshots/ README screenshots
 ├── references/       map.json schema, code flows, journeys, limits, recommendations, new app
